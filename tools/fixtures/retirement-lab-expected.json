@@ -1,0 +1,93 @@
+{
+ "budget": {
+  "lines": [
+   {
+    "key": "rent",
+    "monthly": 900
+   },
+   {
+    "key": "mortgage",
+    "monthly": 700,
+    "fixed": true,
+    "years_left": 5
+   },
+   {
+    "key": "property_tax",
+    "monthly": 300,
+    "cap": 0.02
+   },
+   {
+    "key": "health_insurance",
+    "monthly": 250,
+    "rate": 0.03
+   },
+   {
+    "key": "groceries",
+    "monthly": 500
+   },
+   {
+    "key": "energy",
+    "monthly": 200
+   },
+   {
+    "key": "everything",
+    "monthly": 600
+   }
+  ]
+ },
+ "base": "1989-12",
+ "n": 240,
+ "index": {
+  "0": 1.0,
+  "1": 1.0095950883405338,
+  "12": 1.0361978458797836,
+  "59": 1.116041734431581,
+  "60": 1.1220509526349352,
+  "61": 1.1259370310518995,
+  "120": 1.2671286691818313,
+  "240": 1.6911318064600438
+ },
+ "rate": 0.02661799593544245,
+ "metrics": {
+  "US stocks|cpi": {
+   "start": "1988-02",
+   "end": "2026-09",
+   "real_cagr": 0.08419860216231712,
+   "worst_real_drop": -0.5157423704261671,
+   "longest_real_drawdown_years": 7.583333333333333,
+   "avg3_longest_years": 5.111111111111112,
+   "years_3pct_below_high": 20.416666666666668,
+   "real_volatility": 0.15041106026812304
+  },
+  "US stocks|fixture": {
+   "start": "1988-02",
+   "end": "2026-09",
+   "real_cagr": 0.08384849019480134,
+   "worst_real_drop": -0.5396945982772259,
+   "longest_real_drawdown_years": 13.0,
+   "avg3_longest_years": 5.555555555555556,
+   "years_3pct_below_high": 20.583333333333332,
+   "real_volatility": 0.150577186416921
+  },
+  "F3|cpi": {
+   "start": "1988-02",
+   "end": "2026-09",
+   "real_cagr": 0.059302866533875065,
+   "worst_real_drop": -0.08816129682909513,
+   "longest_real_drawdown_years": 2.6666666666666665,
+   "avg3_longest_years": 2.2222222222222223,
+   "years_3pct_below_high": 9.583333333333334,
+   "real_volatility": 0.061756953801411024
+  },
+  "F3|fixture": {
+   "start": "1988-02",
+   "end": "2026-09",
+   "real_cagr": 0.05896079395597509,
+   "worst_real_drop": -0.09518994976306738,
+   "longest_real_drawdown_years": 2.9166666666666665,
+   "avg3_longest_years": 2.388888888888889,
+   "years_3pct_below_high": 9.75,
+   "real_volatility": 0.0609000464491599
+  }
+ }
+}

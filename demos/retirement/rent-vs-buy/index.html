@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#06080d">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6fa">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rent or Buy, Where You Live — Anthony Firn</title>
+<meta name="description" content="Pick a place, a home and how long you'd stay, and see how often buying beat renting and investing the difference in that place's own history of home prices, rents and mortgage rates. Runs entirely in your browser.">
+<link rel="canonical" href="https://www.evolvetech.dev/play/retirement/rent-vs-buy/">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/assets/v2/theme.js"></script>
+  <link rel="stylesheet" href="/assets/v2/style.css">
+<link rel="stylesheet" href="/assets/v2/demo.css">
+<link rel="stylesheet" href="../explorer.css">
+<link rel="stylesheet" href="../lab.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="demo-header">
+  <div class="shell">
+    <a class="brand" href="/" aria-label="Anthony Firn, home"><span class="monogram" aria-hidden="true">AF</span><span><strong>Anthony Firn</strong><small>EvolveTech</small></span></a>
+    <nav class="nav" aria-label="Primary"><a href="../">Income explorer</a><a href="../frontier/">Inflation lab</a><a class="nav-cta" href="/projects/retirement/">About the research</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></nav>
+  </div>
+</header>
+<main id="main" class="shell explorer demo-main">
+  <p class="label">Live demo · Retirement Research</p>
+  <h1>Rent or buy, where you live<span>.</span></h1>
+  <p class="lede">Buying ties up a down payment, adds costs a renter never pays and bets on one local market; renting leaves that money invested. Pick a place, a home and how long you'd stay. The page runs today's prices and mortgage rate through that place's own history and shows which side came out ahead.</p>
+
+  <aside class="caution" aria-label="Before you use these numbers">
+    <strong>Research, not advice.</strong> Home prices from FHFA, rents from BLS and Census, mortgage rates from Freddie Mac, and portfolio returns from this research, mostly since 1975. History run from today's starting point is a range of outcomes, not a forecast. Taxes are simplified: no mortgage interest deduction, and the gain on the home is assumed to fit the federal exclusion. <strong>Private by design:</strong> everything is calculated in this page; what you enter is not sent anywhere.
+  </aside>
+
+  <div class="lab-grid">
+    <section class="panel rvb-inputs" aria-labelledby="inputs-h">
+      <h2 id="inputs-h">Your place and home</h2>
+      <p class="sub">Start from a typical 3-bedroom home in a metro area or state, then change what you know.</p>
+      <label class="field">Place
+        <input id="place" class="money" type="search" list="places" autocomplete="off" spellcheck="false" placeholder="Search a metro area or state">
+      </label>
+      <datalist id="places"></datalist>
+      <p class="small" id="place-note" aria-live="polite"></p>
+      <div class="line-row"><label for="price">Home price<small id="price-note">typical here</small></label><input id="price-range" type="range" min="50000" max="3000000" step="5000" aria-label="Home price slider"><span class="amt">$<input id="price" type="number" min="10000" max="20000000" step="1000" inputmode="numeric"></span></div>
+      <div class="line-row"><label for="rent">Rent for a similar home<small id="rent-note">a month</small></label><input id="rent-range" type="range" min="300" max="12000" step="10" aria-label="Rent slider"><span class="amt">$<input id="rent" type="number" min="100" max="100000" step="10" inputmode="numeric"></span></div>
+      <div class="rvb-ranges" id="main-ranges"></div>
+      <div class="field" role="group" aria-label="The renter invests the difference in">The renter invests the difference in
+        <div class="segmented" id="invest"></div>
+      </div>
+      <details class="more">
+        <summary>More assumptions</summary>
+        <div class="field" role="group" aria-label="Loan term">Loan term<div class="segmented" id="term"></div></div>
+        <div class="rvb-ranges" id="more-ranges"></div>
+        <div class="option-row"><label><input id="cap" type="checkbox"> Assessed value rises at most 2% a year (California Proposition 13)</label></div>
+        <div class="option-row"><label><input id="refi" type="checkbox"> Refinance when rates fall a full point (1% of the loan in costs)</label></div>
+        <button class="chip" type="button" id="reset">Reset to this place's typical home</button>
+      </details>
+      <div class="privacy"><label><input id="remember" type="checkbox"> Remember on this device</label></div>
+    </section>
+
+    <section class="panel viz-root" aria-labelledby="result-h">
+      <h2 id="result-h">What history says</h2>
+      <p class="sub" id="result-sub">Loading home prices, rents and mortgage rates…</p>
+      <div class="tiles two" aria-live="polite">
+        <div class="tile"><div class="t-label">To own, first month</div><div class="t-value" id="t-own">–</div><div class="t-note" id="t-own-note"></div></div>
+        <div class="tile"><div class="t-label">To rent, first month</div><div class="t-value" id="t-rent">–</div><div class="t-note" id="t-rent-note"></div></div>
+        <div class="tile"><div class="t-label">Buying came out ahead</div><div class="t-value" id="t-odds">–</div><div class="t-note" id="t-odds-note"></div></div>
+        <div class="tile"><div class="t-label">Price-to-rent</div><div class="t-value" id="t-pr">–</div><div class="t-note" id="t-pr-note"></div></div>
+      </div>
+      <h3 class="chart-title">Chance buying comes out ahead, by years you stay</h3>
+      <div class="legend" id="odds-legend"></div>
+      <div class="line-chart viz-root" id="odds-chart"></div>
+      <p class="status-line" id="odds-line"></p>
+    </section>
+  </div>
+
+  <section class="viz-card viz-root" aria-labelledby="past-h">
+    <h2 id="past-h">If you had bought before</h2>
+    <p class="sub">The same home and rent, priced back to an earlier year with this place's own history and bought at that year's mortgage rate. Wealth is adjusted for inflation to this year's dollars, and the renter's savings follow your investment choice.</p>
+    <div class="lab-controls single">
+      <label class="field">Bought in <output id="year-out" for="year">1990</output>
+        <input id="year" type="range" min="1976" max="2025" step="1" value="1990">
+      </label>
+    </div>
+    <div class="legend" aria-hidden="true"><span><i class="key line"></i>Buyer</span><span><i class="key dash"></i>Renter</span></div>
+    <div class="line-chart viz-root" id="past-chart"></div>
+    <p class="status-line" id="past-line"></p>
+  </section>
+
+  <section class="viz-card viz-root" aria-labelledby="map-h">
+    <h2 id="map-h">Every metro area, with your choices</h2>
+    <p class="sub">Each dot is a metro area at its own typical price, rent and property tax; everything else follows your choices above. Up means buying came out ahead more often; left means cheaper. The line joins the places nothing else beats on both. Select a dot to use that place.</p>
+    <div class="lab-controls single">
+      <div class="field" role="group" aria-label="Measure cheaper by">Cheaper means
+        <div class="segmented" id="map-x"></div>
+      </div>
+    </div>
+    <div class="legend"><span><i class="key s1"></i>Metro area</span><span><i class="key line"></i>Frontier</span></div>
+    <div id="map"></div>
+    <p class="status-line" id="map-note"></p>
+    <details class="table-view">
+      <summary>Show every metro area as a table</summary>
+      <div class="table-wrap"><table><caption>Chance buying came out ahead with your choices, at each metro area's typical home.</caption>
+        <thead><tr><th scope="col">Metro area</th><th scope="col" class="num">Typical home</th><th scope="col" class="num">Rent</th><th scope="col" class="num">Price-to-rent</th><th scope="col" class="num">Buying ahead</th></tr></thead>
+        <tbody id="map-rows"></tbody></table></div>
+    </details>
+  </section>
+
+  <section class="notice">
+    <h2>How this works</h2>
+    <p><strong>The comparison.</strong> The buyer pays the down payment and closing costs, then each month the mortgage (plus PMI while a loan that started above 80% of the price is above 78% of it), property tax, insurance, upkeep and any HOA dues. The renter pays rent and keeps the down payment and closing costs invested. Each month whoever spends less invests the difference, so both spend the same. At the end the buyer sells: the home's value after selling costs, less the loan balance, plus their own investments, against the renter's investments. When rates fall a full point the buyer refinances.</p>
+    <p><strong>History from today.</strong> Today's price, rent and mortgage rate are run through every month-by-month window of this place's history: real home-price and rent changes (after CPI-U), real portfolio returns, and the mortgage rate on offer moving in proportion to the window's, plus the inflation you expect. "Came out ahead" is the share of those windows in which the buyer ended with more. Windows overlap and long stays have fewer of them, so treat the curve as a range, not odds of a single future.</p>
+    <p><strong>Typical home.</strong> Census ACS 2020–2024 medians brought to today with the place's own price and rent indexes: owner home value; rent for a 3-bedroom home as a newcomer pays it (long-time tenants pay less), without utilities; property tax as owners with a mortgage pay it. In California a buyer pays about 1.1% of the price, more than long-time owners, and the 2% Proposition 13 cap applies. Insurance varies widely by place (much higher in parts of Florida, Louisiana and California): use your quote.</p>
+    <p>Sources: <a href="https://www.fhfa.gov/data/hpi">FHFA House Price Index</a> (all transactions); <a href="https://www.bls.gov/cpi/">BLS CPI</a> rent of primary residence for about 25 large metros, else the Census region; <a href="https://www.census.gov/programs-surveys/acs">Census American Community Survey</a>; Freddie Mac <a href="https://www.freddiemac.com/pmms">Primary Mortgage Market Survey</a>; 10-year breakeven inflation via <a href="https://fred.stlouisfed.org/series/T10YIE">FRED</a>. Code: <a href="https://github.com/anthony-firn/retirement-research">anthony-firn/retirement-research</a> (<code>printer/housing.py</code>, <code>printer/rent_vs_buy.py</code>). <a href="/projects/retirement/">Read about the method and its limits.</a></p>
+  </section>
+</main>
+<footer class="demo-footer"><div class="shell"><a href="/">← Anthony Firn · EvolveTech</a><span>Research model. Not financial, tax or legal advice.</span></div></footer>
+</body>
+</html>
