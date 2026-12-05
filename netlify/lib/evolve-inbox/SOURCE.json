@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/anthony-firn/evolve-inbox",
-  "commit": "8221b2f84f41f89092f4e9b4dde4705bfc05141d",
+  "commit": "9f3a3f7b3364c30119f88bd23acf0952314e7ebd",
   "files_sha256": {
     "src/inbox.mjs": "479f5ba2ac5b9da4cfab9d41ba97d17b8f31b4e2804e8c14a6d3d45df6c4ec19",
     "src/incoming.mjs": "80c145c25271abdf57c94ba11ab1814bd661f348675ba4f32725433803113f38",
