@@ -1,5 +1,7 @@
 Inter, Space Grotesk and JetBrains Mono variable fonts (latin subsets) from Fontsource, unmodified.
 Each is licensed under the SIL Open Font License 1.1; license texts follow.
+The static files in print/ are fixed-weight instances of these fonts, made with fontTools by
+tools/build_print_fonts.py for the résumé PDF; they are modified versions under the same license.
 
 ==== inter
 Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
