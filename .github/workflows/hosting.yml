@@ -16,6 +16,10 @@ on:
         description: With "certificates", renew even if not due (tests DNS-01 end to end; Let's Encrypt allows 5 a week)
         type: boolean
         default: false
+      large_prune_count:
+        description: With "deploy" and BUNNY_PRUNE=on, let the Bunny prune remove more than 25 files if it finds exactly this many (the count a dry run printed)
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -23,7 +27,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.event_name == 'push' || inputs.task == 'deploy'
+    # A manual run from another branch must not deploy that branch to production.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.task == 'deploy')
     permissions:
       contents: read
       id-token: write
@@ -40,6 +45,7 @@ jobs:
       - run: node --test demos/probate/tests/*.test.mjs
       - run: python3 tools/test_monitor.py
       - run: python3 tools/test_delivery.py
+      - run: python3 tools/test_bunny_prune.py
       - run: python3 tools/test_jobs_csp.py
       - run: python3 tools/test_hosting_csp.py
       - run: python3 tools/test_llm_csp.py
@@ -61,8 +67,26 @@ jobs:
           role-to-assume: arn:aws:iam::103156383756:role/evolvetech-dev-github
           aws-region: us-east-1
       - run: python3 tools/deploy_monitor.py
-      # Last, so header drift cannot hold back the monitor update; it still fails the run.
+      # After the monitor update, so header drift cannot hold it back; it still fails the run and skips the prune.
       - run: python3 tools/check_delivery.py --headers
+      # Bunny only receives uploads, so remove files that are gone from public/ once the copies above passed their
+      # checks. The repository variable BUNNY_PRUNE decides: unset or "dry-run" lists them, "on" (exactly) removes
+      # them after saving them to bunny-prune/, and any other value fails here.
+      - run: python3 tools/deploy.py --prune-bunny "${BUNNY_PRUNE:-dry-run}" ${LARGE_PRUNE_COUNT:+--allow-large-prune "$LARGE_PRUNE_COUNT"}
+        env:
+          BUNNY_API_KEY: ${{ secrets.BUNNY_API_KEY }}
+          BUNNY_PRUNE: ${{ vars.BUNNY_PRUNE }}
+          LARGE_PRUNE_COUNT: ${{ inputs.large_prune_count }}
+      # Only a real prune writes bunny-prune/; keep it even if the prune failed partway.
+      - if: ${{ always() && hashFiles('bunny-prune/removed.txt') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bunny-prune-removed
+          path: bunny-prune/
+          retention-days: 90
+          include-hidden-files: true
+      - if: hashFiles('bunny-prune/removed.txt') != ''
+        run: python3 tools/check_delivery.py --live --headers
   monitor:
     if: (github.event_name == 'schedule' && github.event.schedule == '2-59/5 * * * *') || inputs.task == 'monitor'
     permissions:

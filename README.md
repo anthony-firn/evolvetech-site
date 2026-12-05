@@ -44,6 +44,19 @@ Pushes to `main` run `tools/deploy.py`, uploading the same static directory to b
 GitHub Actions holds encrypted provider credentials. Pull request checks do not receive them. A failed deployment is visible in Actions; uploads to two different providers are not atomic.
 The Bunny storage origin is independent of Netlify. Other private apps are hosted separately.
 
+A Netlify deploy replaces the whole site, so a file removed from `public/` disappears there; Bunny Storage only
+receives uploads. After the upload and both delivery checks pass, the deploy job runs `python3 tools/deploy.py
+--prune-bunny "$BUNNY_PRUNE"`, which lists the storage zone and finds the files that are not in `public/`. With the
+repository variable `BUNNY_PRUNE` unset or `dry-run`, it only prints them. With `on` (exactly; any other value fails
+the job), it first saves the list to `bunny-prune/`, with copies fetched from the CDN when they total 20 MB or less,
+and the job uploads that folder as an Actions artifact. It then deletes the files (never a folder), purges the Bunny
+cache, lists the zone again, and runs `tools/check_delivery.py` again. It deletes nothing if any `public/` file is
+missing on Bunny or has a different size there, if a listing entry has an unexpected name or folder, or if it runs
+anywhere but GitHub Actions on `main`. It never deletes under the prefixes in `BUNNY_KEEP` (Bunny's `bunnycdn_errors/`
+folder) or the zone's custom 404 file. It stops without deleting when more than 25 files or 5% of the zone would go,
+unless given `--allow-large-prune COUNT` (the `large_prune_count` input of a manual deploy) and exactly COUNT files
+are to go.
+
 Security headers live in `public/_headers`. Bunny does not read that file, so `tools/deploy.py` mirrors it as Bunny edge
 rules: scoped CSPs through the `tools/*_csp.py` modules, and HSTS, Referrer-Policy, Cache-Control and the unlisted
 offer comparator's `X-Robots-Tag: noindex` through `tools/header_parity.py`. The base rules created with the pull zone (site-wide nosniff, X-Frame-Options, Referrer-Policy
