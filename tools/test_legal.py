@@ -12,7 +12,8 @@ SITE_LINKS = ['/site-privacy/']
 EXCLUDED = ('play/evolve-hosting/example/', 'play/evolve-llm/preview/')
 
 def is_portfolio(rel):
-    return rel.startswith(('index.html', '404.html', 'resume/', 'projects/', 'developers/', 'site-privacy/')) \
+    return rel.startswith(('index.html', '404.html', 'resume/', 'projects/', 'developers/', 'site-privacy/',
+                            'play/take-home-check/')) \
         and not rel.startswith('projects/fairground/')
 
 def footer_links(page):
@@ -41,12 +42,19 @@ class Notices(unittest.TestCase):
         site_csp = re.search(r'^/\*\n(?:[ \t]+.*\n)*?[ \t]+Content-Security-Policy: ([^\n]+)', headers, re.M).group(1)
         self.assertIn("default-src 'self'", site_csp)
         self.assertNotRegex(site_csp, r'https?:|\*')
-        # ...and no path-specific policy replaces it on portfolio pages.
+        # ...and any outside host a portfolio page's own policy allows is named in the note.
+        scoped = 0
         for block in headers.strip().split('\n\n'):
             path, _, rules = block.partition('\n')
-            if is_portfolio(path.strip().lstrip('/')):
-                self.assertNotIn('Content-Security-Policy', rules, path)
-        for script in (ROOT/'assets/v2').glob('*.js'):
+            csp = re.search(r'Content-Security-Policy: ([^\n]+)', rules)
+            if csp and is_portfolio(path.strip().lstrip('/')):
+                scoped += 1
+                self.assertNotRegex(csp.group(1), r"(?:^|[ ;])(?:\*|https?:|wss?:)(?:[ ;]|$)", path)
+                for host in re.findall(r'https://([^\s;]+)', csp.group(1)):
+                    self.assertIn(host, main, path)
+        self.assertEqual(scoped, 1)  # the Take-home check's GitHub connections
+        scripts = [*(ROOT/'assets/v2').glob('*.js'), *(ROOT/'play/take-home-check').glob('*.*js')]
+        for script in scripts:
             self.assertNotIn('document.cookie', script.read_text(), script.name)
 
     def test_footer_kinds(self):
@@ -63,7 +71,7 @@ class Notices(unittest.TestCase):
             self.assertEqual(len(links),1,rel)
             self.assertEqual(links[0],SITE_LINKS if is_portfolio(rel) else APP_LINKS,rel)
         for rel in ('index.html','resume/index.html','projects/index.html','projects/campaign-data/index.html',
-                    'projects/site-delivery/index.html','developers/index.html'):
+                    'projects/site-delivery/index.html','developers/index.html','play/take-home-check/index.html'):
             self.assertEqual(footer_links((ROOT/rel).read_text()),[SITE_LINKS],rel)
         for rel in ('play/fairground/index.html','projects/fairground/index.html','wallet-setup/index.html',
                     'play/evolve-health/index.html','privacy/index.html','terms/index.html','report/index.html'):

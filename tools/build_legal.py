@@ -1,7 +1,7 @@
 """Publish factual legal/safety information and consistent navigation; no tracking or consent wall.
 
-Portfolio pages (home, résumé, project write-ups, developer guides) link only to a short note about this
-site. Fairground, the other apps under /play/ and /wallet-setup/ keep the full privacy, use, reporting and
+Portfolio pages (home, résumé, project write-ups, developer guides, the Take-home check) link only to a short
+note about this site. Fairground, the other apps under /play/ and /wallet-setup/ keep the full privacy, use, reporting and
 security notices. Signed hosting examples and the sandboxed generated-page preview are excluded:
 editing a signed example would invalidate its integrity manifest.
 """
@@ -14,17 +14,17 @@ import re
 ROOT = Path(__file__).resolve().parents[1] / 'public'
 NAV = '<nav class="evolve-legal-nav" aria-label="Legal and safety information"><a href="/privacy/">Privacy</a><a href="/terms/">Use &amp; support</a><a href="/report/">Report a problem</a><a href="/security/">Security limits</a></nav>'
 SITE_NAV = '<nav class="evolve-legal-nav" aria-label="Site privacy"><a href="/site-privacy/">Privacy</a></nav>'
-PORTFOLIO = ('index.html', '404.html', 'resume/', 'projects/', 'developers/', 'site-privacy/')
+PORTFOLIO = ('index.html', '404.html', 'resume/', 'projects/', 'developers/', 'site-privacy/', 'play/take-home-check/')
 APP_PAGES = ('projects/fairground/',)  # Fairground keeps its full notices wherever it appears.
 NAV_RE = re.compile(r'<nav class="evolve-legal-nav"[^>]*>.*?</nav>')
 STYLE = '<link rel="stylesheet" href="/assets/v2/legal.css">'
 PAGES = {
 'site-privacy': ('Privacy on this site', '''
-<p class="lede">This note covers the portfolio pages: the home page, résumé, project write-ups and developer guides. Send questions to <a href="mailto:anthony@evolvetech.dev?subject=Privacy%20question">anthony@evolvetech.dev</a>.</p>
-<h2>No analytics or cookies</h2><p>These pages have no analytics, ads, cookies or tracking scripts. Fonts, scripts and images all come from this site, and its Content-Security-Policy blocks anything loaded from elsewhere. If you switch between the light and dark theme, your choice is saved in your browser’s local storage and is not sent anywhere.</p>
+<p class="lede">This note covers the portfolio pages: the home page, résumé, project write-ups, developer guides and the Take-home check. Send questions to <a href="mailto:anthony@evolvetech.dev?subject=Privacy%20question">anthony@evolvetech.dev</a>.</p>
+<h2>No analytics or cookies</h2><p>These pages have no analytics, ads, cookies or tracking scripts. Fonts, scripts and images all come from this site, and its Content-Security-Policy blocks anything loaded from elsewhere. The one exception is the Take-home check: when you scan a GitHub repository, your browser fetches it from api.github.com and raw.githubusercontent.com, so GitHub sees that request, and nothing you scan is uploaded to this site. If you switch between the light and dark theme, your choice is saved in your browser’s local storage and is not sent anywhere.</p>
 <h2>Hosting</h2><p>Netlify and Bunny serve the site. Like any web host, they receive your IP address, the page you asked for and your browser’s user agent, and they keep logs under their own policies.</p>
 <h2>Email</h2><p>Mail you send to anthony@evolvetech.dev goes through the Forward Email service and is stored in my private inbox on Netlify. You can ask me to delete what you sent.</p>
-<h2>Apps and demos</h2><p>The apps under <code>/play/</code>, such as Evolve Health, Evolve LLM and Fairground, keep data in your browser, and some of them contact other services. Their <a href="/legal/">privacy and use notices</a> describe each one.</p>
+<h2>Apps and demos</h2><p>The other apps under <code>/play/</code>, such as Evolve Health, Evolve LLM and Fairground, keep data in your browser, and some of them contact other services. Their <a href="/legal/">privacy and use notices</a> describe each one.</p>
 <p>Updated December 5, 2026.</p>'''),
 'privacy': ('Privacy', '''
 <p class="lede">EvolveTech is Anthony Firn’s independent software project in California. This notice explains the public website and the apps hosted here. Contact <a href="mailto:anthony@evolvetech.dev?subject=Privacy%20request">anthony@evolvetech.dev</a> about privacy or your information. Do not email passwords, wallet keys, medical records or identity documents.</p>
