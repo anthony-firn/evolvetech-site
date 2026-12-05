@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#06080d">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6fa">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offer comparator: what job offers are worth after tax — Anthony Firn</title>
+<meta name="description" content="Compare two to four job offers after federal and state tax, at today's prices, with a risk haircut on startup equity and the share price where one offer overtakes another. Runs in your browser; nothing is uploaded.">
+<link rel="canonical" href="https://www.evolvetech.dev/play/offer-compare/">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<script src="/assets/v2/theme.js"></script>
+<link rel="stylesheet" href="/assets/v2/style.css">
+<link rel="stylesheet" href="/assets/v2/demo.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+<link rel="stylesheet" href="/assets/v2/legal.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="demo-header">
+  <div class="shell">
+    <a class="brand" href="/" aria-label="Anthony Firn, home"><span class="monogram" aria-hidden="true">AF</span><span><strong>Anthony Firn</strong><small>EvolveTech</small></span></a>
+    <nav class="nav" aria-label="Primary"><a href="#results">Results</a><a href="#assumptions">Assumptions</a><a href="#sources">Sources</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></nav>
+  </div>
+</header>
+<main id="main" class="shell demo-main oc">
+  <p class="label">Free tool · Job seekers</p>
+  <h1>Offer comparator<span>.</span></h1>
+  <p class="lede">Offers are quoted in headline numbers. What you keep is different: tax takes a share, a bonus may not arrive, startup equity often pays nothing, and a dollar in year four buys less than one today. Enter two to four offers and see each one after tax, at today's prices, with the equity discounted for risk.</p>
+
+  <aside class="caution" aria-label="Before you use these numbers">
+    <strong>Estimates, not tax or financial advice.</strong> It uses 2026 US wage tax rules and simple assumptions listed below. Your real tax depends on things this page does not know. The example offers are made up. <strong>Private by design:</strong> everything is calculated in this page. Nothing you type is sent anywhere, and there are no analytics.
+  </aside>
+
+  <section class="panel" aria-labelledby="start-h">
+    <h2 id="start-h">Start here</h2>
+    <p class="sub">Load a fictional example, then replace the numbers with your offers.</p>
+    <div class="presets" id="presets"></div>
+    <div class="globals">
+      <div class="of"><label for="status">Filing status</label><select id="status"><option value="single">Single</option><option value="joint">Married filing jointly</option></select></div>
+      <div class="of"><label for="other">Partner's wages, or other taxable income</label><input id="other" type="number" min="0" step="1000" inputmode="numeric"><small>$ a year. It moves the offer into a higher tax bracket. For joint filers it is treated as wages when applying the 0.9% extra Medicare tax.</small></div>
+      <div class="of"><label for="stay">Months you expect to stay</label><input id="stay" type="number" min="0" max="48" step="1" inputmode="numeric"><small>Up to 48. Leaving early ends pay, vesting and may trigger a sign-on clawback.</small></div>
+      <div class="of"><label for="cpi">Inflation ahead</label><input id="cpi" type="number" min="-5" max="20" step="0.1" inputmode="decimal"><small>% a year. <button type="button" class="chip" data-cpi="decade" disabled>10-year average</button> <button type="button" class="chip" data-cpi="five" disabled>5-year average</button> <button type="button" class="chip" data-cpi="target">2% (Fed's PCE target)</button></small><small id="cpi-note"></small></div>
+    </div>
+    <div class="privacy"><label><input id="remember" type="checkbox"> Remember my entries on this device</label> <button class="chip" type="button" id="forget">Remove saved copy</button></div>
+    <p class="status-line" id="status-line" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" id="summary" aria-labelledby="summary-h">
+    <h2 id="summary-h">The short answer</h2>
+    <p class="decides" id="decides" role="status" aria-live="polite"></p>
+    <div id="bars" role="group" aria-label="Four years after tax at today's prices"></div>
+    <p class="sub"><a href="#results">Full table, break-even prices and year-by-year detail</a></p>
+  </section>
+
+  <div class="offers" id="offers"></div>
+  <p><button class="chip" type="button" id="add">Add another offer</button></p>
+
+  <section class="panel" id="results" aria-labelledby="results-h">
+    <h2 id="results-h">What each offer is worth</h2>
+    <div class="table-wrap"><table class="grid"><caption>Offers side by side, US dollars</caption><thead><tr id="res-head"></tr></thead><tbody id="res-body"></tbody></table></div>
+    <h3>Where equity changes the answer</h3>
+    <p class="sub">The share price today at which each later offer ties offer A, with the risk haircut and everything else held as entered.</p>
+    <ul class="plain" id="res-be"></ul>
+    <div id="detail"></div>
+  </section>
+
+  <section class="notice" id="assumptions">
+    <h2>How it works, and what it assumes</h2>
+    <ul class="plain">
+      <li><strong>Value</strong> is pay and equity that reaches you, minus income tax, Social Security and Medicare, your health premium and commute cost, plus the employer 401(k) match and HSA money. Your own 401(k) money is counted at full value because it is yours, though you will pay tax when you withdraw it.</li>
+      <li><strong>Federal income tax, Social Security and Medicare</strong> use the 2026 statutory rules: brackets and standard deduction, the 6.2% Social Security tax up to $184,500, 1.45% Medicare, and the extra 0.9% above $200,000 (single) or $250,000 of combined wages (joint, using the partner's wages you enter as wages). They assume ordinary wages, the standard deduction and no credits. The 401(k) limit is $24,500. From year 2 the federal brackets, standard deduction, wage base and 401(k) limit rise with the inflation input; state tables stay at their 2026 values.</li>
+      <li><strong>State income tax is approximate</strong> except in the nine states with no wage tax (Alaska, Florida, Nevada, New Hampshire, South Dakota, Tennessee, Texas, Washington, Wyoming). It uses each state's own single and joint 2026 brackets, standard deduction and personal exemption, plus California's $1,000,000 surcharge, Massachusetts' 4% surtax and New York's tax benefit recapture. California uses the Franchise Tax Board's 2026 figures and Massachusetts its 2026 surtax threshold; the rest come from the Tax Foundation's January 2026 table, where some states' figures are 2025 amounts because 2026 indexing was not yet published. California's exemption credit phase-out uses the 2025 income thresholds. Left out: other states' credits and phase-outs (Connecticut's, for example), and <strong>local income taxes</strong>. Those are large in places: New York City, Maryland counties (2.25% to 3.3%), Pennsylvania's earned income tax (about 1%, Philadelphia about 3.7%), Ohio and Indiana city and county taxes, and Portland and Multnomah County. Pennsylvania taxes 401(k) deferrals, and California and New Jersey tax employer HSA money; those are included. If you live and work in different states, the higher of the two states' tax is used.</li>
+      <li><strong>State payroll programs</strong> paid by the employee in the state where you work are included: California SDI (1.3% of all wages), New Jersey TDI and FLI (0.42% up to $171,100), New York Paid Family Leave (0.432%, at most $411.91), Washington Cares (0.58%) plus the employee share of Washington Paid Family and Medical Leave (about 71.43% of 1.13%, up to $184,500; the share is approximate) and Rhode Island TDI (1.1% up to $100,000). Not included: New Jersey's worker unemployment and workforce fund tax (0.425% of the first $44,800), Pennsylvania's employee unemployment tax, the paid-leave premiums in Massachusetts, Colorado, Connecticut, Oregon, Minnesota, Delaware and Maine, Hawaii's disability insurance and New York's small disability premium.</li>
+      <li><strong>Equity is taxed as ordinary income in the year it vests</strong>, on the expected value. For public RSUs that is how it works. For private options this assumes you can exercise and sell as the shares vest, which at a private company you usually cannot; you may wait years for a sale and pay tax then. Most startup options are incentive stock options (ISOs): selling the same day gives ordinary income without Social Security and Medicare tax, so the page slightly over-taxes them, and holding them can trigger the alternative minimum tax. QSBS, early exercise and the 83(b) election also change the tax. Annual refresh grants, dilution and the time to a sale are not modeled; dilution is part of why the default chances are low.</li>
+      <li><strong>Bonus</strong> counts the target times how sure you are. <strong>Sign-on</strong> is dropped if you leave before the clawback ends, which ignores partial repayment rules. Health premium and commute cost rise with inflation; the HSA and stipend amounts stay flat.</li>
+      <li><strong>Real value</strong> divides each year by inflation to the middle of that year. Inflation defaults to the last ten years of US consumer prices from the research data behind the <a href="/play/retirement/frontier/">inflation lab</a>. The 2% button is the Federal Reserve's target for the PCE price index; consumer prices (CPI) usually run a few tenths higher.</li>
+    </ul>
+    <h3>Chance private equity pays out</h3>
+    <p>A private company's shares are only worth something if it grows to a sale or listing. The starting chances below are my judgment, not measured payout rates. They are anchored on Carta's data for how many startups raise their next round: about 15% to 35% of seed companies reach Series B depending on the market, and for Series A companies about 41% of the 2020 cohort raised a Series B within two years against about 15% of the 2022 cohort. Graduating a round is not the same as paying common holders, so these are generous. Change the number to what you know.</p>
+    <div class="table-wrap"><table class="grid stages"><thead><tr><th scope="col">Stage</th><th scope="col">Default chance it pays out</th></tr></thead><tbody id="stage-rows"></tbody></table></div>
+    <p>Public company RSUs use 100%, since you can sell them at the market price.</p>
+  </section>
+
+  <section class="notice" id="sources">
+    <h2>Sources</h2>
+    <ul class="plain" id="sources-list"></ul>
+  </section>
+</main>
+<footer class="demo-footer"><div class="shell"><a href="/">← Anthony Firn · EvolveTech</a><span>Estimates, not advice.</span></div></footer>
+<nav class="evolve-legal-nav" aria-label="Legal and safety information"><a href="/privacy/">Privacy</a><a href="/terms/">Use &amp; support</a><a href="/report/">Report a problem</a><a href="/security/">Security limits</a></nav>
+</body>
+</html>
