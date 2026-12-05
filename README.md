@@ -263,7 +263,7 @@ Do not add invented projects as placeholders. Keep personal data, market-data ca
 
 ## Fairground
 
-`/play/fairground/` and its edge function are synced builds of [fairground](https://github.com/anthony-firn/fairground), whose docs cover checkout, transfers, server settings and the project's operator tools: run `python3 tools/sync_fairground.py --source /path/to/fairground`, then `node --test tools/test_fairground_edge.mjs`.
+`/play/fairground/` and the `netlify/lib/fairground/` gateway are synced builds of [fairground](https://github.com/anthony-firn/fairground), which also holds the operator tools that used to live here: run `python3 tools/sync_fairground.py --source /path/to/fairground`, then `node --test tools/test_fairground_edge.mjs`. The `netlify/edge-functions/fairground.js` wrapper is this repository's own. Its Meld settings are described in fairground's `docs/meld-integration.md`, and the optional `PAYMENTS_PILOT_IP` limits its wallet and ramp routes to one client IP during a pilot.
 
 ## Probate form helpers
 
