@@ -261,37 +261,9 @@ Do not add invented projects as placeholders. Keep personal data, market-data ca
 - [GitHub scheduled-workflow limitations](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 - [Cloudflare Pages custom-domain reactivation limitations](https://developers.cloudflare.com/pages/configuration/custom-domains/)
 
-## Fairground banking integration
+## Fairground
 
-Fairground now uses Meld for server-created card/bank checkout sessions. Its wallet still signs Algorand transfers
-on the device. The Netlify edge function calls Meld directly; old `PAYMENTS_ORIGIN` and `PAYMENTS_PROXY_SECRET`
-settings are no longer used for this website. Buying/selling stays disabled until the private Meld credentials,
-approved suppliers and exact Algorand currency IDs are configured. The app's first purchase requests ALGO for setup;
-subsequent purchases request native Algorand USDC. No account backup or private wallet key is part of checkout.
-
-Server settings: `MELD_PAYMENTS_ENABLED`, `MELD_API_KEY`, `MELD_BUY_PROVIDER`, `MELD_SELL_PROVIDER`,
-`MELD_ALGO_CURRENCY_CODE`, `MELD_USDC_CURRENCY_CODE`, `MELD_SELL_PAYMENT_METHOD`, and optional
-`MELD_CHECKOUT_ORIGINS`. Keep the API key in private Netlify environment settings. The public wallet reports only
-availability and environment. Optional `PAYMENTS_PILOT_IP` still limits banking to one client IP during a private pilot. Missing configuration disables checkout. Supplier eligibility and working sandbox/
-production credentials still need confirmation with Meld. No live provider calls or infrastructure teardown are
-performed by the build.
-
-After changing Fairground source, run its tests, then synchronize both generated outputs together:
-
-```sh
-python3 tools/sync_fairground.py --source /path/to/fairground
-node --test tools/test_fairground_edge.mjs
-python3 tools/check_site.py
-```
-
-The sync copies only public build outputs and the license and records file hashes and local source provenance.
-See the source repository's `docs/meld-integration.md` for the API flow, sandbox setup and deployment requirements.
-
-The wallet and donation dialogs also provide **Transfer crypto I already own**, with Coinbase/Kraken instructions,
-copyable receiving addresses and Algorand QR links. New wallets receive ALGO first and show USDC readiness after opt-in;
-active wallets accept native Algorand USDC. External wallets can pay a filled payment request directly. Shared-note
-payments require their exact transaction ID rather than automatically crediting another donor's recent transfer.
-The source guide is `fairground/docs/crypto-transfers.md`; these paths do not require Meld credentials.
+`/play/fairground/` and its edge function are synced builds of [fairground](https://github.com/anthony-firn/fairground), whose docs cover checkout, transfers, server settings and the project's operator tools: run `python3 tools/sync_fairground.py --source /path/to/fairground`, then `node --test tools/test_fairground_edge.mjs`.
 
 ## Probate form helpers
 
@@ -323,26 +295,9 @@ The sync copies only an explicit SDK allowlist and identified runtime files. It
 never reads mailbox settings or private messages. The live inbox handler remains
 pinned independently under `netlify/lib/evolve-inbox/`.
 
-## One-time donation wallet mining
+## Local coding connector
 
-The operator-only [WASM bootstrap miner](tools/bootstrap-miner/README.md) can mine RandomX locally
-and use unMineable's ALGO payout route for the configured receiving fund. Run
-`node tools/bootstrap-miner/server.mjs`, open `http://127.0.0.1:8773`, and explicitly start mining.
-It is not included in the public website and never starts on a site visit. Pool credits must reach
-the provider's payout threshold before ALGO can arrive; the fund owner still signs its USDC opt-in.
-
-## Pop!_OS local coding connector
-
-Once paired, Evolve LLM main-chat **Auto** and **Build** messages use the local
-computer with desktop approvals and in-chat tool activity; **Chat** has no computer
-tools. Stop cancels local work, and Disconnect returns to the browser workspace.
-The **Local computer** panel pairs with the optional Python connector
-in the source repository's `companion/` directory. Its README covers installation,
-local approvals, Polkit root execution, stopping/revoking access, and the longer-term
-cross-platform plan. The live page permits only its fixed loopback HTTP endpoint
-at `127.0.0.1:8791`; no SSH server or public tunnel is deployed.
-`public/play/evolve-llm/LOCAL_BUILD.json` records this overlay separately from the
-unchanged model engine and browser builds. Never commit pairing links or local files.
+Evolve LLM's optional local connector is in the `companion/` directory of the [evolve-llm repository](https://github.com/anthony-firn/evolve-llm); `public/play/evolve-llm/LOCAL_BUILD.json` records its overlay, and pairing links never belong in this repository.
 
 ## Engineering case studies
 
