@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Résumé — Anthony Firn</title>
-  <meta name="description" content="Résumé of Anthony Firn, lead software engineer: full-stack, platform and AI.">
+  <meta name="description" content="Résumé of Anthony Firn, lead software engineer: platform, data integrations and developer tools.">
   <link rel="canonical" href="https://www.evolvetech.dev/resume/">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#06080d">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6fa">
@@ -27,20 +27,20 @@
     <header class="cv-head">
       <div>
         <h1>Anthony Firn</h1>
-        <p class="cv-title">Lead Software Engineer — full-stack, platform and AI</p>
+        <p class="cv-title">Lead Software Engineer — platform, data integrations and developer tools</p>
       </div>
       <ul class="cv-contact">
         <li><a href="mailto:anthony@evolvetech.dev">anthony@evolvetech.dev</a></li>
         <li><a href="https://www.evolvetech.dev">evolvetech.dev</a></li>
         <li><a href="https://github.com/anthony-firn">github.com/anthony-firn</a></li>
         <li><a href="https://www.linkedin.com/in/anthony-firn/">linkedin.com/in/anthony-firn</a></li>
-        <li>California · Remote</li>
+        <li>California · Remote (US)</li>
       </ul>
     </header>
 
     <section class="cv-section">
       <h2>Summary</h2>
-      <p>Lead engineer at a podcast advertising company, where I built and run most of the production software, from the customer web app to its data pipelines on Google Cloud. Python, TypeScript, SQL and Terraform at work; Rust and WebGPU in open-source projects I build with AI coding agents.</p>
+      <p>Lead engineer at a podcast advertising company, where I lead development of the campaign platform, from the customer web app to its data pipelines on Google Cloud. Python, TypeScript, SQL and Terraform at work; Rust and WebGPU in open-source projects I build with AI coding agents.</p>
     </section>
 
     <section class="cv-section">
@@ -48,10 +48,10 @@
       <article class="cv-job">
         <div class="cv-job-head"><h3>Lead Engineer · True Native Media</h3><span>Oct 2022 – Present</span></div>
         <ul>
-          <li>Lead developer of AdVero, the web app podcast shows, advertisers and staff use to run campaigns and approve ad reads. Primary engineer across 130+ repositories; now training a second engineer.</li>
+          <li>Lead developer of AdVero, the web app podcast shows, advertisers and staff use to run campaigns and approve ad reads; now mentoring a second engineer.</li>
           <li>Built the campaign-planning data platform: daily Cloud Run jobs measure downloads and ad positions for about 200 podcasts from Megaphone, ART19 and Spotify data, and the platform runs quoting and sync with an audit trail for production data changes.</li>
-          <li>Mirror 35 Airtable tables (about 88,000 records) into Firestore every 30 minutes, with schema-drift detection and BigQuery write-back; Google Cloud managed in Terraform.</li>
-          <li>Set up the engineering intake desk (470+ requests and bug reports since September 2026, 270+ closed), plus a support desk and per-user AI agent workspaces with approval controls.</li>
+          <li>Mirror the company’s Airtable base (tens of thousands of records) into Firestore on a schedule, with schema-drift detection and BigQuery write-back; Google Cloud managed in Terraform.</li>
+          <li>Set up the engineering intake desk the company uses for every request and bug report, plus a support desk and per-user AI agent workspaces with approval controls.</li>
         </ul>
       </article>
       <article class="cv-job">
@@ -70,15 +70,15 @@
       <h2>Selected projects <span class="cv-note">open source, built with AI coding agents, live at evolvetech.dev</span></h2>
       <article class="cv-job">
         <div class="cv-job-head"><h3>Evolve LLM</h3><span>Rust · WebGPU · WebAssembly</span></div>
-        <ul><li>Language-model inference engine that runs on the GPU from a web page, including mixture-of-experts models larger than GPU memory by streaming experts from storage; output checked against Hugging Face transformers.</li></ul>
+        <ul><li>Language-model inference engine that runs on the GPU from a web page, including mixture-of-experts models larger than GPU memory by streaming experts from storage; output checked against Hugging Face transformers; embeddable SDK with quickstart.</li></ul>
       </article>
       <article class="cv-job">
         <div class="cv-job-head"><h3>Evolve Health</h3><span>JavaScript · Web Crypto · FHIR R4</span></div>
         <ul><li>End-to-end encrypted health records for families and pets: caregiver roles with key rotation, per-professional sharing, self-hostable sync servers, patient-portal and SMART Health Card import, FHIR R4 export.</li></ul>
       </article>
       <article class="cv-job">
-        <div class="cv-job-head"><h3>Retirement Research</h3><span>Python · PyTorch · FastAPI</span></div>
-        <ul><li>GPU simulator comparing retirement withdrawal strategies by spendable income after tax across 2,000 reshuffled 40-year market histories and seven stress cases; reproducible pipeline and an in-browser explorer.</li></ul>
+        <div class="cv-job-head"><h3>Evolve Inbox</h3><span>JavaScript (Node.js), TypeScript declarations · Netlify Functions · PostgreSQL</span></div>
+        <ul><li>Custom-domain inbox: Netlify Functions, typed TypeScript client and read-only CLI, optional PostgreSQL backend tested with concurrent deliveries and interrupted commits.</li></ul>
       </article>
       <article class="cv-job">
         <div class="cv-job-head"><h3>evolvetech.dev hosting</h3><span>GitHub Actions · AWS Lambda · Netlify · Bunny</span></div>
@@ -90,12 +90,11 @@
       <div>
         <h2>Skills</h2>
         <dl class="cv-skills">
-          <div><dt>Languages</dt><dd>Python, TypeScript, JavaScript, SQL, Rust, Bash, GDScript, Verilog</dd></div>
-          <div><dt>Web &amp; mobile</dt><dd>React, Next.js, React Native / Expo, FastAPI, Apps Script, Capacitor</dd></div>
+          <div><dt>Languages</dt><dd>Python, TypeScript, JavaScript, Node.js, SQL, Rust, Bash, GDScript, Verilog</dd></div>
+          <div><dt>Web &amp; mobile</dt><dd>React, Next.js, React Native / Expo, FastAPI, Apps Script, Capacitor, WebAssembly</dd></div>
           <div><dt>Cloud &amp; platform</dt><dd>Google Cloud (Cloud Run, Functions, Pub/Sub), AWS, Terraform, GitHub Actions, Netlify, Bunny CDN</dd></div>
-          <div><dt>Data</dt><dd>BigQuery, Firestore, Airtable, NumPy</dd></div>
+          <div><dt>Data</dt><dd>BigQuery, Firestore, PostgreSQL, Airtable, NumPy</dd></div>
           <div><dt>AI / ML</dt><dd>PyTorch / CUDA, WebGPU, vLLM, MCP, Claude Code, Codex</dd></div>
-          <div><dt>Graphics</dt><dd>Godot 4, Blender, WebGL / Canvas, WebAssembly, Pyodide</dd></div>
         </dl>
       </div>
       <div>

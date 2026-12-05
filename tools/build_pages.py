@@ -301,8 +301,7 @@ PAGES = [
              section("Results worth noting", "Against a 60/40 portfolio and an all-stock portfolio run with the same rules, the best tested strategies paid more in bad histories and broke less often in the base case. The stress cases show where that edge shrinks, which is the point of publishing them. Whose inflation you measure matters too: the average 65+ household's spending rose slightly faster than CPI-U since 1988 (+0.16 points a year), while a homeowner with a fixed-rate mortgage and Proposition 13 saw about 0.9 points a year less than CPI-U over the last decade. Renting against buying turns on what the renter does with the savings: buying a typical US home at late-2026's 7.2% mortgage rate came out ahead in about a quarter of historical 10-year windows against a renter investing in 60/40, but in most windows of 12 years or more against one who kept the money in cash."),
              section("Engineering choices", bullets=[
                  "Vectorised simulation on the GPU made full 40-year daily paths affordable across thousands of candidates.",
-                 "Validation uses different random seeds from the search, so winners are not just tuned to their own test data.",
-                 "Before publishing, the repository history was audited and rewritten to remove a private household's planning data."]),
+                 "Validation uses different random seeds from the search, so winners are not just tuned to their own test data."]),
          ]),
     dict(slug="open-case-law", title="Open Case Law", poster="open-case-law.webp",
          label="Legal research · JavaScript · Python · MIT",

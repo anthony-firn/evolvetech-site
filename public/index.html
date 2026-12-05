@@ -42,8 +42,8 @@
       <div class="shell hero-grid">
         <div>
           <span class="status"><span class="pulse-dot" aria-hidden="true"></span>Lead Engineer · open to remote roles</span>
-          <h1 id="hero-title">I build and run <em>web and data systems.</em></h1>
-          <p class="lede">I’m <strong>Anthony Firn</strong>. Since 2022 I’ve been the lead engineer at True Native Media, a podcast advertising company, where I built and still run most of the software the business depends on. Outside work I build open-source tools. The biggest one runs language models on your own GPU, straight from a web page.</p>
+          <h1 id="hero-title">I build and run <em>data platforms and developer tools.</em></h1>
+          <p class="lede">I’m <strong>Anthony Firn</strong>, lead engineer at True Native Media, a podcast advertising company. I built and run its campaign platform: Airtable–Firestore–BigQuery syncs, daily Cloud Run data jobs and the Terraform behind them. Outside work I build open-source developer tools, including a Rust/WebGPU engine that runs language models from a web page.</p>
           <div class="btn-row">
             <a class="btn primary" href="#work">See the work <span class="arrow" aria-hidden="true">→</span></a>
             <a class="btn" href="/resume/">Résumé</a>
@@ -59,17 +59,17 @@
       <div class="shell">
         <div class="section-head reveal">
           <div><p class="label">Experience</p><h2 id="exp-title">Where I’ve worked.</h2></div>
-          <p>I built most of the software True Native Media runs on, and I still maintain it. I’m now training a second engineer to share the load.</p>
+          <p>I lead engineering at True Native Media and own its campaign platform. I’m now mentoring a second engineer.</p>
         </div>
 <ol class="timeline reveal">
           <li>
             <p class="when">OCT 2022 — PRESENT</p>
             <h3>Lead Engineer · <span class="org">True Native Media</span></h3>
             <ul>
-              <li>Lead developer of AdVero, the web app where podcast shows, advertisers and our staff run campaigns and approve ad reads. Primary engineer across the company’s 130+ repositories.</li>
+              <li>Lead developer of AdVero, the web app where podcast shows, advertisers and our staff run campaigns and approve ad reads.</li>
               <li>Built the campaign-planning data platform. Daily Cloud Run jobs measure downloads and ad positions for about 200 podcasts from Megaphone, ART19 and Spotify data, and the same platform handles quoting and sync, with an audit trail for production data changes.</li>
-              <li>Keep 35 Airtable tables, about 88,000 records, mirrored into Firestore every 30 minutes, with schema-drift detection and BigQuery write-back. Google Cloud is managed in Terraform.</li>
-              <li>Set up the engineering intake desk, which has taken 470+ requests and bug reports since September 2026 and closed 270+. Also built a support desk and per-user AI agent workspaces with approval controls.</li>
+              <li>Mirror the company’s Airtable base (tens of thousands of records) into Firestore on a schedule, with schema-drift detection and BigQuery write-back; Google Cloud managed in Terraform.</li>
+              <li>Set up the engineering intake desk the company uses for every request and bug report, plus a support desk and per-user AI agent workspaces with approval controls.</li>
             </ul>
           </li>
           <li>
@@ -183,17 +183,12 @@
 
     <section class="section" aria-labelledby="more-title">
       <div class="shell">
-        <div class="section-head reveal"><div><p class="label">More work</p><h2 id="more-title">Working tools and experiments.</h2></div><p>Smaller projects. Each one has something you can open in the browser.</p></div>
+        <div class="section-head reveal"><div><p class="label">More work</p><h2 id="more-title">Working tools and experiments.</h2></div><p>Smaller projects you can open in the browser.</p></div>
         <div class="experiments reveal">
-          <a class="exp" href="/play/proof/"><span class="tag">Daily practice · Python · Pyodide</span><h3>Proof</h3><p>A daily game for staying sharp: a short narrated episode on something new, a Python exercise that runs in the browser, and an answer in your own words before any AI weighs in.</p></a>
-          <a class="exp" href="/projects/evolve-health/"><span class="tag">Health records · Web Crypto</span><h3>Evolve Health</h3><p>Encrypted health records for a household, pets included, with sharing for caregivers and doctors. The demo uses made-up records.</p></a>
-          <a class="exp" href="/projects/retirement/"><span class="tag">Simulation · Python · PyTorch</span><h3>Retirement Research</h3><p>GPU-based withdrawal simulations, with published scenarios and an explorer. Research, not financial advice.</p></a>
-          <a class="exp" href="/projects/emergence/"><span class="tag">Simulation · Rust · CUDA</span><h3>Emergence</h3><p>Physics models that report their own error and switch to a finer model when it grows too large, with a browser CAD workspace built on them.</p></a>
-          <a class="exp" href="/projects/fairground/"><span class="tag">Social · TypeScript · Nostr</span><h3>Fairground</h3><p>A social app with no company in the middle: creators are paid directly, and your feed is ranked on your own device.</p></a>
           <a class="exp" href="/projects/evolve-inbox/"><span class="tag">Email · Serverless</span><h3>Evolve Inbox</h3><p>The inbox that receives mail for this domain. It now has an optional PostgreSQL backend that saves each message and its index in one transaction.</p></a>
-          <a class="exp" href="/projects/emberwake/"><span class="tag">Games · Godot 4 · Blender</span><h3>Emberwake</h3><p>A 3D action roguelike with seeded rooms and Blender-scripted characters, playable in a browser tab.</p></a>
+          <a class="exp" href="/developers/"><span class="tag">SDKs · TypeScript · CLI</span><h3>Developer guides</h3><p>Typed clients, a CLI and runnable quickstarts for the inbox and the LLM engine.</p></a>
+          <a class="exp" href="/projects/evolve-health/"><span class="tag">Health records · Web Crypto</span><h3>Evolve Health</h3><p>Encrypted health records for a household, pets included, with sharing for caregivers and doctors. The demo uses made-up records.</p></a>
           <a class="exp" href="/projects/open-case-law/"><span class="tag">Legal research · Python</span><h3>Open Case Law</h3><p>Search U.S. court opinions and save exact passages, in the browser or from a command line.</p></a>
-          <a class="exp" href="/play/probate/"><span class="tag">Practical tools</span><h3>California probate forms</h3><p>Plain-language, step-by-step help with California probate court forms. Answers stay in your browser.</p></a>
         </div>
       </div>
     </section>

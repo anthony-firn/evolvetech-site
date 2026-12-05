@@ -39,7 +39,7 @@ The canonical website is **https://www.evolvetech.dev**. The bare domain redirec
 
 Pushes to `main` run `tools/deploy.py`, uploading the same static directory to both providers. No Node dependencies or application build are needed.
 GitHub Actions holds encrypted provider credentials. Pull request checks do not receive them. A failed deployment is visible in Actions; uploads to two different providers are not atomic.
-The Bunny storage origin is independent of Netlify. Private household applications and retirement APIs are outside this static hosting setup.
+The Bunny storage origin is independent of Netlify. Other private apps are hosted separately.
 
 ### Automatic failover
 
@@ -284,8 +284,7 @@ The source guide is `fairground/docs/crypto-transfers.md`; these paths do not re
 The companion helpers are maintained in [`demos/probate/`](demos/probate/README.md). Build them with
 `python3 demos/probate/build.py` and run `node --test demos/probate/tests/*.test.mjs` before publishing.
 They use official PDF templates and browser-only answer storage; no personal case information is bundled.
-The separate petition sources remain in `~/Dev/de111` and `~/Dev/de221` and are rebuilt using `tools/build_demos.py`
-with `--local-source`. Do not edit only the copies in `public/play/`; those are generated outputs.
+The separate petition sources are rebuilt from their source checkouts with `tools/build_demos.py --local-source`. Do not edit only the copies in `public/play/`; those are generated outputs.
 
 
 ## Developer kits
