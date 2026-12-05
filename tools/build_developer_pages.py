@@ -8,7 +8,7 @@ TEMPLATE = HEAD.replace('/projects/{slug}/', '/developers/{slug}/')
 
 def page(slug, title, lede, sections, demo, demo_text, repo, script=None):
     text = TEMPLATE.format(slug=slug, title=title, description=lede, label='Developer quickstart', lede=lede,
-        demo=demo, demo_text=demo_text, repo=repo, poster='og.jpg', media='', sections='\n'.join(sections),
+        demo=demo, demo_text=demo_text, repo=repo, poster='og.png', media='', sections='\n'.join(sections),
         status='Versioned downloads; source and executable checks linked below', license='Apache 2.0', stack='JavaScript, TypeScript declarations, executable examples')
     text = text.replace('/developers//', '/developers/')
     text = text.replace('</head>', '<link rel="stylesheet" href="/assets/v2/developers.css">\n</head>')
