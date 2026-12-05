@@ -13,45 +13,36 @@ from case_law_csp import case_law_rule
 from health_csp import health_rule
 from take_home_csp import take_home_rule
 from offer_compare_csp import offer_compare_rule
+from header_parity import parity_rules
+
+
+def one(build):
+    return lambda zone, headers: [build(zone, headers)]
+
+
+# Each builder derives Bunny edge rules from public/_headers, which Bunny does not read. The zone is re-read
+# before each, so a rule created by an earlier builder gets its own order index.
+BUNNY_RULES = [
+    (lambda zone, headers: [make_rule(zone, jobs_policy(headers))], "Evolve Jobs' scoped browser/WASM CSP"),
+    (hosting_rules, "scoped Evolve Hosting CSP and public metadata CORS"),
+    (one(wallet_setup_rule), "the wallet setup guide’s scoped read-only status policy"),
+    (one(llm_rule), "Evolve LLM's WebGPU and Hugging Face download policy"),
+    (preview_rules, "Evolve LLM's isolated HTML preview policy"),
+    (one(case_law_rule), "Open Case Law's scoped public search policy"),
+    (one(health_rule), "Evolve Health's scoped encrypted-records policy"),
+    (one(take_home_rule), "Take-home check's scoped GitHub-read policy"),
+    (one(offer_compare_rule), "the Offer comparator's same-origin policy"),
+    (parity_rules, "HSTS, Referrer-Policy and Cache-Control to match _headers"),
+]
 
 
 def deploy_bunny():
-    policy = jobs_policy((ROOT / "public/_headers").read_text())
-    zone_config = bunny("GET", f"/pullzone/{C['bunny_pull_zone']}")
-    rule = make_rule(zone_config, policy)
-    bunny("POST", f"/pullzone/{C['bunny_pull_zone']}/edgerules/addOrUpdate", rule)
-    print("Bunny: configured Evolve Jobs' scoped browser/WASM CSP.")
-    for hosting_rule in hosting_rules(zone_config, (ROOT / "public/_headers").read_text()):
-        bunny("POST", f"/pullzone/{C['bunny_pull_zone']}/edgerules/addOrUpdate", hosting_rule)
-    print("Bunny: configured scoped Evolve Hosting CSP and public metadata CORS.")
-    bunny("POST", f"/pullzone/{C['bunny_pull_zone']}/edgerules/addOrUpdate",
-          wallet_setup_rule(zone_config, (ROOT / "public/_headers").read_text()))
-    print("Bunny: configured the wallet setup guide’s scoped read-only status policy.")
-    # Re-read the zone so a newly created rule gets an order index after the rules added above.
-    zone_config = bunny("GET", f"/pullzone/{C['bunny_pull_zone']}")
-    bunny("POST", f"/pullzone/{C['bunny_pull_zone']}/edgerules/addOrUpdate",
-          llm_rule(zone_config, (ROOT / "public/_headers").read_text()))
-    print("Bunny: configured Evolve LLM's WebGPU and Hugging Face download policy.")
-    zone_config = bunny("GET", f"/pullzone/{C['bunny_pull_zone']}")
-    for preview_rule in preview_rules(zone_config, (ROOT / "public/_headers").read_text()):
-        bunny("POST", f"/pullzone/{C['bunny_pull_zone']}/edgerules/addOrUpdate", preview_rule)
-
-    zone_config = bunny("GET", f"/pullzone/{C['bunny_pull_zone']}")
-    bunny("POST", f"/pullzone/{C['bunny_pull_zone']}/edgerules/addOrUpdate",
-          case_law_rule(zone_config, (ROOT / "public/_headers").read_text()))
-    print("Bunny: configured Open Case Law's scoped public search policy.")
-    zone_config = bunny("GET", f"/pullzone/{C['bunny_pull_zone']}")
-    bunny("POST", f"/pullzone/{C['bunny_pull_zone']}/edgerules/addOrUpdate",
-          health_rule(zone_config, (ROOT / "public/_headers").read_text()))
-    print("Bunny: configured Evolve Health's scoped encrypted-records policy.")
-    zone_config = bunny("GET", f"/pullzone/{C['bunny_pull_zone']}")
-    bunny("POST", f"/pullzone/{C['bunny_pull_zone']}/edgerules/addOrUpdate",
-          take_home_rule(zone_config, (ROOT / "public/_headers").read_text()))
-    print("Bunny: configured Take-home check's scoped GitHub-read policy.")
-    zone_config = bunny("GET", f"/pullzone/{C['bunny_pull_zone']}")
-    bunny("POST", f"/pullzone/{C['bunny_pull_zone']}/edgerules/addOrUpdate",
-          offer_compare_rule(zone_config, (ROOT / "public/_headers").read_text()))
-    print("Bunny: configured the Offer comparator's same-origin policy.")
+    headers = (ROOT / "public/_headers").read_text()
+    for build, configured in BUNNY_RULES:
+        zone_config = bunny("GET", f"/pullzone/{C['bunny_pull_zone']}")
+        for rule in build(zone_config, headers):
+            bunny("POST", f"/pullzone/{C['bunny_pull_zone']}/edgerules/addOrUpdate", rule)
+        print(f"Bunny: configured {configured}.")
     zone = bunny("GET", f"/storagezone/{C['bunny_storage_zone']}")
     files = [p for p in (ROOT / "public").rglob("*") if p.is_file() and not p.name.startswith("_")]
     def upload(path):

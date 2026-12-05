@@ -26,7 +26,10 @@ def fetch(target, path, *, include_headers=False):
             response.begin()
             body = response.read().decode(errors="replace")
             if include_headers:
-                return response.status, body, {key.lower(): value for key, value in response.getheaders()}
+                headers = {}
+                for key, value in response.getheaders():  # Repeated headers are joined, as browsers combine them.
+                    headers[key.lower()] = headers[key.lower()] + ", " + value if key.lower() in headers else value
+                return response.status, body, headers
             return response.status, body
 
 

@@ -47,6 +47,7 @@ jobs:
       - run: python3 tools/test_case_law_csp.py
       - run: python3 tools/test_health_csp.py
       - run: python3 tools/test_take_home_csp.py
+      - run: python3 tools/test_header_parity.py
       - run: node --test netlify/lib/open-case-law/search.test.mjs tools/test_case_law_engine.mjs
       - run: node --test tools/test_wallet_setup.mjs
       - run: python3 tools/test_legal.py
@@ -60,6 +61,8 @@ jobs:
           role-to-assume: arn:aws:iam::103156383756:role/evolvetech-dev-github
           aws-region: us-east-1
       - run: python3 tools/deploy_monitor.py
+      # Last, so header drift cannot hold back the monitor update; it still fails the run.
+      - run: python3 tools/check_delivery.py --headers
   monitor:
     if: (github.event_name == 'schedule' && github.event.schedule == '2-59/5 * * * *') || inputs.task == 'monitor'
     permissions:
