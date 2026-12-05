@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import unittest
+from build_legal import APP_PAGES, PORTFOLIO
 
 ROOT = Path(__file__).resolve().parents[1]/'public'
 NAV_RE = re.compile(r'<nav class="evolve-legal-nav"[^>]*>(.*?)</nav>')
@@ -12,9 +13,7 @@ SITE_LINKS = ['/site-privacy/']
 EXCLUDED = ('play/evolve-hosting/example/', 'play/evolve-llm/preview/')
 
 def is_portfolio(rel):
-    return rel.startswith(('index.html', '404.html', 'resume/', 'projects/', 'developers/', 'site-privacy/',
-                            'play/take-home-check/')) \
-        and not rel.startswith('projects/fairground/')
+    return rel.startswith(PORTFOLIO) and not rel.startswith(APP_PAGES)
 
 def footer_links(page):
     navs = NAV_RE.findall(page)
@@ -37,6 +36,11 @@ class Notices(unittest.TestCase):
         for word in ('wallet', 'USDC', 'Algorand', 'adult', 'DMCA', 'donation'):
             self.assertNotIn(word, main)
         self.assertIn('href="/legal/"', main)  # the full app notices stay one click away
+        for required in ('Anthony Firn in California', 'Do Not Track', 'don’t sell or share',
+                         'copies on my own computer', 'legal or security reason'):
+            self.assertIn(required, main)
+        self.assertRegex(main, r'<p>Updated [A-Z][a-z]+ \d{1,2}, \d{4}\.</p>$')  # "the date below"
+        self.assertIn('href="/site-privacy/"', (ROOT/'legal/index.html').read_text())
         # "No cookies, nothing loaded from elsewhere": the site-wide CSP allows only this origin...
         headers = (ROOT/'_headers').read_text()
         site_csp = re.search(r'^/\*\n(?:[ \t]+.*\n)*?[ \t]+Content-Security-Policy: ([^\n]+)', headers, re.M).group(1)

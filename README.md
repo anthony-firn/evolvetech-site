@@ -43,8 +43,8 @@ GitHub Actions holds encrypted provider credentials. Pull request checks do not 
 The Bunny storage origin is independent of Netlify. Other private apps are hosted separately.
 
 Security headers live in `public/_headers`. Bunny does not read that file, so `tools/deploy.py` mirrors it as Bunny edge
-rules: scoped CSPs through the `tools/*_csp.py` modules, and HSTS, Referrer-Policy and Cache-Control through
-`tools/header_parity.py`. The base rules created with the pull zone (site-wide nosniff, X-Frame-Options, Referrer-Policy
+rules: scoped CSPs through the `tools/*_csp.py` modules, and HSTS, Referrer-Policy, Cache-Control and the unlisted
+offer comparator's `X-Robots-Tag: noindex` through `tools/header_parity.py`. The base rules created with the pull zone (site-wide nosniff, X-Frame-Options, Referrer-Policy
 and CSP, and the `/play/*` and Fairground CSPs) are listed in `header_parity.MANUAL`; change those in the Bunny dashboard
 as well. The pull-request check `tools/test_header_parity.py` fails when a `_headers` line has neither. After each deploy,
 `python3 tools/check_delivery.py --headers` fetches one page per `_headers` block from both CDNs and fails if a security

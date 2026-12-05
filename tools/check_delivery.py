@@ -21,8 +21,8 @@ JS_TYPES = {'text/javascript', 'application/javascript'}
 HEADER_PATHS = ['/', '/health.json', '/play/symmetry-forge/', '/play/fairground/', '/play/take-home-check/',
                 '/play/offer-compare/', '/play/evolve-jobs/', '/play/evolve-hosting/', '/wallet-setup/',
                 '/play/evolve-llm/', '/play/evolve-llm/preview/', '/play/open-case-law/', '/play/evolve-health/']
-# frame-ancestors is compared as part of the CSP. Cache-Control is compared where _headers sets it; elsewhere
-# the providers' default caching differs by design.
+# frame-ancestors is compared as part of the CSP. Cache-Control and X-Robots-Tag are compared where _headers sets
+# them; elsewhere the providers' default caching differs by design.
 SECURITY = ['content-security-policy', 'strict-transport-security', 'referrer-policy', 'x-content-type-options',
             'x-frame-options', 'permissions-policy']
 PROVIDERS = ['netlify_target', 'bunny_target']
@@ -53,7 +53,7 @@ def header_problems(path, expected, responses):
     clean = lambda value: ' '.join(value.split()) if value else None
     expected = {name.lower(): clean(value) for name, value in expected.items()}
     problems = [f'{provider} {path}: HTTP {status}' for provider, (status, _) in responses.items() if status != 200]
-    for name in SECURITY + ['cache-control']:
+    for name in SECURITY + ['cache-control', 'x-robots-tag']:
         values = {provider: clean(headers.get(name)) for provider, (_, headers) in responses.items()}
         if name in expected:
             problems += [f'{provider} {path}: {name} is {value!r}; _headers sets {expected[name]!r}'
