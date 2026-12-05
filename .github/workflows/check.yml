@@ -21,6 +21,7 @@ jobs:
       - run: python3 tools/test_developer_kits.py
       - run: python3 tools/test_case_law_csp.py
       - run: python3 tools/test_health_csp.py
+      - run: python3 tools/test_take_home_csp.py
       - run: node --test netlify/lib/open-case-law/search.test.mjs tools/test_case_law_engine.mjs
       - run: node --test tools/test_wallet_setup.mjs
       - run: node --test tools/test_proof_state.mjs
@@ -33,3 +34,4 @@ jobs:
       - run: python3 tools/test_legal.py
       - run: node tools/test_retirement_lab.mjs
       - run: node tools/test_rent_vs_buy.mjs
+      - run: node --test tools/test_take_home_check.mjs
