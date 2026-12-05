@@ -18,6 +18,208 @@ async function loadMatcher(url) {
   return { contains, salaryMeets: (min, floor) => wasm.salary_meets(min, floor) === 1 };
 }
 
+// src/pay.js
+var SYMBOL = { "$": "USD", "\u20AC": "EUR", "\xA3": "GBP" };
+var NUM = "(\\d{2,3}(?:,\\d{3})+(?:\\.\\d{2})?|\\d{2,3}(?:\\.\\d)?\\s?[kK]|\\d{5,7})(?!\\d|,\\d)";
+var CUR = "(?:US\\$|[$\u20AC\xA3]|USD\\s?|EUR\\s?|GBP\\s?|CAD\\s?|AUD\\s?)";
+var RANGE = new RegExp(`(${CUR})\\s?${NUM}\\s*(?:-|\u2013|\u2014|to|and)\\s*(${CUR})?\\s?${NUM}`, "gi");
+var CODE = /\b(USD|EUR|GBP|CAD|AUD|NZD|SGD|CHF)\b/i;
+var OTHER_DOLLAR_PREFIX = /(?<![A-Za-z])(?!US\$)[A-Za-z]{1,3}\$$/;
+var AMOUNT = /(?:US\$|[$€£])\s?(\d[\d,.]*)\s?([kK])?/g;
+var OTHER_PLACE = [[/\b[Cc]anad\w*|\b[Tt]oronto|\b[Vv]ancouver|(?<![A-Za-z])CAN(?![A-Za-z])/, "CAD"], [/\baustralia\w*|sydney\b/i, "AUD"], [/\b(new zealand|singapore|hong kong|mexic\w*|taiwan|brazil\w*)\b/i, null]];
+var NOT_PAY_BEFORE = /bonus|equity|stock|rsus?\b|sign[- ]?on|stipend|allowance|reimburse|budget|grant|per (hour|day|month|week)|hourly|monthly/i;
+var NOT_ANNUAL_AFTER = /^\s*(\/|per\s|an?\s)?\s*(h\b|hr\b|hour|day|week|wk\b|month|mo\b)/i;
+var OTE = /\bote\b|on.?target|total (cash|comp|target|pay|earnings)|\btc\b|variable|commission/i;
+var POSTED = /salary|base|pay|compensation|range|ote|on.?target|wage|earnings|zone|tier|cash/i;
+var money = (s, k) => Number(s.replace(/,/g, "").replace(/\s?k$/i, "")) * (/k$/i.test(s) || k ? 1e3 : 1);
+var sentence = (text) => text.split(/(?<=[.!?])\s/)[0];
+var OTE_DECLARED = /(range|pay|compensation|salary)[^.\n]{0,60}\b(is|are)\b[^.\n]{0,50}(\bOTE\b|on.?target earnings)/i;
+function textPayTiers(text) {
+  const tiers = [], seen = /* @__PURE__ */ new Set(), declared = OTE_DECLARED.test(String(text || ""));
+  let unread = false, tierLine = -9;
+  const lines = String(text || "").slice(0, 6e4).split("\n");
+  lines.forEach((line, n) => {
+    const ranges = [...line.matchAll(RANGE)].slice(0, 40);
+    for (const x of [...line.slice(0, 2e3).matchAll(AMOUNT)].slice(0, 80)) {
+      const d = x[1].replace(/[.,]$/, ""), v = Number(/^\d{1,3}(\.\d{3})+$/.test(d) ? d.replace(/\./g, "") : d.replace(/,/g, "")) * (x[2] ? 1e3 : 1), end = x.index + x[0].length;
+      if (!(v >= 2e4 && v <= 5e6) || ranges.some((r) => x.index >= r.index && x.index < r.index + r[0].length)) continue;
+      const near = line.slice(Math.max(0, x.index - 150), x.index).split(/(?<=[.!?])\s+/).pop();
+      if ((POSTED.test(`${near} ${lines[n - 1] || ""}`) || tierLine >= n - 1) && !NOT_PAY_BEFORE.test(near) && !NOT_ANNUAL_AFTER.test(line.slice(end, end + 30))) unread = true;
+    }
+    for (const m of ranges) {
+      if (tiers.length >= 12) return;
+      const [whole, s1, a, s2, b] = m;
+      const before = line.slice(Math.max(0, m.index - 400), m.index).replace(/[\s:–—-]+$/, ""), after = line.slice(m.index + whole.length, m.index + whole.length + 60);
+      const near = before.split(/(?<=[.!?])\s+/).pop().slice(-150);
+      const label = (before.replace(/^[\s\-•*]+/, "").length < 4 ? `${lines[n - 1] || ""} ${before}` : before).replace(/\s+/g, " ").replace(/^[\s\-•*]+/, "").trim().slice(-400);
+      if (!POSTED.test(`${near} ${lines[n - 1] || ""}`) || NOT_PAY_BEFORE.test(near) || NOT_ANNUAL_AFTER.test(after)) continue;
+      const k = /k$/i.test(a) || /k$/i.test(b);
+      const min = money(a, k && Number(a.replace(/,/g, "")) < 1e3), max = money(b, k && Number(b.replace(/,/g, "")) < 1e3);
+      if (!(min >= 2e4 && max >= min && max <= 5e6)) continue;
+      if (OTHER_DOLLAR_PREFIX.test(line.slice(Math.max(0, m.index - 4), m.index + 1))) continue;
+      const sym = (s2 || s1).trim().toUpperCase().replace(/\s/g, ""), code = `${near} ${after}`.match(CODE);
+      let currency = code ? code[1].toUpperCase() : /^[A-Z]{3}$/.test(sym) ? sym : sym === "US$" ? "USD" : SYMBOL[sym];
+      if (!code && sym === "$") {
+        for (const [re, c] of OTHER_PLACE) if (re.test(near)) currency = c;
+      }
+      if (!currency) continue;
+      const kind = declared || OTE.test(`${near} ${sentence(after.slice(0, 60))}`) ? "ote" : "base";
+      const key = `${label}|${min}|${max}|${kind}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        tiers.push({ label, min, max, currency, kind });
+        tierLine = n;
+      }
+    }
+  });
+  return unread ? [] : tiers;
+}
+var US_STATES = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington State", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming", DC: "Washington D.C." };
+var METROS = { "sf bay area": ["SF Bay Area", "Bay Area", "San Francisco", "SF", "Silicon Valley", "San Jose"], "los angeles": ["Los Angeles", "LA"], "san diego": ["San Diego"], nyc: ["NYC", "New York City", "Brooklyn"], seattle: ["Seattle", "Sea"], austin: ["Austin"], boston: ["Boston"], denver: ["Denver", "Boulder"], chicago: ["Chicago"], "washington dc": ["Washington DC", "Washington D.C.", "D.C."] };
+var STATE_NAMES = { NY: /New York State|New York\s*\(/i, LA: /Louisiana/i, WA: /Washington State/i };
+function regionMatchers(regions) {
+  const state = [], metro = [];
+  for (const r of regions) {
+    const t = r.trim(), key = t.toLowerCase();
+    const code = Object.keys(US_STATES).find((c) => c === t || US_STATES[c].toLowerCase() === key || US_STATES[c].replace(/ State$/, "").toLowerCase() === key);
+    if (!code) {
+      metro.push(...[t, ...METROS[key] || []].map(wholeWord));
+      continue;
+    }
+    if (STATE_NAMES[code]) state.push(STATE_NAMES[code]);
+    else state.push(wholeWord(US_STATES[code]));
+    if (code !== "LA") state.push(wholeWord(code));
+    if (code === "NY") state.push(wholeWord("NY"));
+  }
+  return { state, metro };
+}
+var STATE_CLEAN = [/(?:[A-Z][A-Za-z.]*\s?){1,3}\(\s*within[^)]*\)/g, /[A-Z][a-z]{2,}(?:\s[A-Z][a-z]+)*,?\s+[A-Z]{2}\b/g];
+var labelMentions = (label, { state, metro }) => {
+  const plain = label.replace(/\b(outside|excluding|except)\b[^,;)]*/gi, " ");
+  const place = STATE_CLEAN.reduce((x, re) => x.replace(re, " "), label).replace(/\b(outside|excluding|except)\b[^,;)]*/gi, " ");
+  return state.some((r) => r.test(place)) || metro.some((r) => r.test(plain));
+};
+var wholeWord = (t) => new RegExp(`(?<![A-Za-z])${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z])`, t.length <= 3 && t === t.toUpperCase() ? "" : "i");
+function effectivePay(job, policy2 = {}) {
+  const tiers = job.payTiers?.length ? job.payTiers : Number.isFinite(job.salaryMin) && job.salaryMin > 0 ? [{ label: "", min: job.salaryMin, max: job.salaryMax, currency: job.currency, kind: "base" }] : [];
+  const legacy = job.provider === "hn" ? "post header" : "api";
+  const currency = policy2.currency || "USD";
+  const base = tiers.filter((t) => t.kind !== "ote");
+  const same = base.filter((t) => t.currency === currency);
+  const none = { min: null, max: null, currency: null, kind: null, source: null, tier: null, note: null };
+  if (!same.length) {
+    const other = base.map((t) => t.currency).find(Boolean);
+    return { ...none, note: other ? `pay in ${other}, not compared with ${currency}` : tiers.some((t) => t.kind === "ote") ? "pay posted as on-target earnings only, not compared with a base-salary floor" : null };
+  }
+  const regions = regionMatchers(policy2.payRegions || []);
+  const named = regions.state.length + regions.metro.length ? same.filter((t) => labelMentions(t.label, regions)) : [];
+  const pool = named.length ? named : same;
+  const pick = pool.reduce((a, b) => b.min < a.min ? b : a);
+  const ote = tiers.some((t) => t.kind === "ote") ? "; an on-target-earnings range is also posted and is not used" : "";
+  const note = same.length > 1 ? (named.length ? named.length > 1 ? `${named.length} tiers name your region; the lowest used (${pick.label})` : `tier matches your region (${pick.label})` : `no tier names your region; lowest ${currency} tier used`) + ote : ote.slice(2) || null;
+  return { min: pick.min, max: pick.max, currency, kind: "base", source: pick.source || legacy, tier: pick.label || null, note };
+}
+
+// src/impact.js
+var DEFAULT_CATEGORIES = {
+  weapons: { weight: -1, veto: true, label: "weapons that kill", terms: ["lethal", "munitions", "loitering munition", "warheads", "missiles", "kill chain", "weapons systems", "weapon systems", "strike drones", "armed drones", "firearms", "ammunition"] },
+  tobacco: { weight: -1, veto: true, label: "tobacco and nicotine", terms: ["tobacco", "cigarettes", "cigars", "nicotine", "vapes", "vaping", "e-cigarettes"] },
+  fossil: { weight: -0.8, veto: true, label: "oil, gas and coal", terms: ["oil and gas", "oil & gas", "petroleum", "oilfield", "fracking", "refinery", "refineries", "drilling rigs", "coal mining", "fossil fuels", "midstream", "lng terminal"] },
+  gambling: { weight: -0.7, veto: true, label: "gambling", terms: ["sportsbook", "sports betting", "casino", "casinos", "igaming", "online gambling", "wagering"] },
+  predatory: { weight: -0.7, veto: true, label: "predatory lending", terms: ["payday loans", "payday lending", "title loans", "rent-to-own", "debt collection"] },
+  military: { weight: -0.4, label: "military work", terms: ["warfighter", "warfighters", "defense contractor", "department of defense", "department of war", "battlefield", "combat"] },
+  surveillance: { weight: -0.6, label: "surveillance", terms: ["facial recognition", "data broker", "data brokers", "spyware", "mass surveillance", "predictive policing", "location data"] },
+  prisons: { weight: -0.6, label: "incarceration", terms: ["private prisons", "correctional facilities", "detention centers", "inmates"] },
+  adtech: { weight: -0.1, label: "ad targeting", terms: ["ad targeting", "retargeting", "programmatic advertising", "ad spend", "marketing attribution", "multi-touch attribution", "adtech", "ad tech"] },
+  climate: { weight: 0.5, label: "climate and clean energy", terms: ["renewable energy", "clean energy", "solar", "wind power", "battery storage", "decarbonization", "carbon removal", "emissions", "electric vehicles", "heat pumps", "climate change", "climate tech"] },
+  health: { weight: 0.4, label: "health care", terms: ["patients", "patient care", "clinicians", "clinical", "healthcare", "health care", "hospitals", "care teams", "mental health", "telehealth"] },
+  education: { weight: 0.3, label: "education", terms: ["students", "teachers", "classrooms", "k-12", "learners", "literacy"] },
+  access: { weight: 0.3, label: "access and public interest", terms: ["accessibility", "assistive technology", "screen readers", "nonprofit", "non-profit", "public interest", "access to justice", "legal aid", "underserved"] },
+  science: { weight: 0.3, label: "science", terms: ["scientific research", "scientists", "genomics", "drug discovery", "biology"] },
+  devtools: { weight: 0.15, label: "tools for developers", terms: ["open source", "open-source", "developer tools", "developer experience", "sdks", "developer platform"] }
+};
+var DEFAULT_IMPACT = { exchangeRate: 0.25, minScore: -0.2, minWorkplace: null, categories: DEFAULT_CATEGORIES };
+var BOILERPLATE = /\b(dental|vision|401\(?k\)?|pto|paid time off|parental leave|insurance|benefits|wellness|stipend|equal opportunity|eeo|disability|veteran)\b/i;
+var escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+var clamp = (x) => Math.max(-1, Math.min(1, x));
+var round = (x) => Math.round(x * 100) / 100;
+function impactPolicy(p = {}) {
+  const merged = { ...DEFAULT_IMPACT, ...p, categories: { ...DEFAULT_CATEGORIES, ...p.categories || {} } };
+  if (!Number.isFinite(merged.exchangeRate) || merged.exchangeRate < 0 || merged.exchangeRate > 1) throw new Error("impact.exchangeRate must be between 0 and 1");
+  if (!Number.isFinite(merged.minScore) || merged.minScore < -1 || merged.minScore > 1) throw new Error("impact.minScore must be between -1 and 1");
+  if (merged.minWorkplace !== null && !(merged.minWorkplace >= 1 && merged.minWorkplace <= 5)) throw new Error("impact.minWorkplace must be null or 1\u20135");
+  for (const [name, c] of Object.entries(merged.categories)) {
+    if (!Number.isFinite(c.weight) || c.weight < -1 || c.weight > 1 || !Array.isArray(c.terms) || c.terms.some((t) => typeof t !== "string" || !t.trim())) throw new Error(`Invalid impact category ${name}`);
+  }
+  return merged;
+}
+function companyKey(job) {
+  return String(job.board || job.company || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+function postingEvidence(job, categories) {
+  const text = `${job.title}
+${job.description}`.split("\n").filter((line) => !BOILERPLATE.test(line)).join("\n").toLowerCase();
+  const found = {};
+  for (const [name, c] of Object.entries(categories)) {
+    const hits = [];
+    for (const term of c.terms) {
+      const m = new RegExp(`\\b${escape(term.toLowerCase())}\\b`).exec(text);
+      if (m) hits.push({ term, context: text.slice(Math.max(0, m.index - 50), m.index + term.length + 50).replace(/\s+/g, " ").trim() });
+    }
+    if (hits.length) found[name] = hits;
+  }
+  return found;
+}
+function assessImpact(job, policy2 = {}, companies = {}) {
+  const p = impactPolicy(policy2);
+  const facts = companies[companyKey(job)] || null;
+  const reasons = [];
+  const vetoes = [];
+  let score = 0;
+  const curated = new Set(facts?.categories || []);
+  const cleared = new Set(facts?.clears || []);
+  if (facts) {
+    if (Number.isFinite(facts.impact)) {
+      score = facts.impact;
+      reasons.push(`company facts: ${round(facts.impact)} (${facts.note || "no note"})`);
+    } else {
+      for (const name of curated) {
+        const c = p.categories[name];
+        if (!c) throw new Error(`Unknown impact category ${name} for ${companyKey(job)}`);
+        score += c.weight;
+        reasons.push(`company facts: ${c.label} ${c.weight > 0 ? "+" : ""}${c.weight}`);
+      }
+    }
+    for (const name of curated) if (p.categories[name]?.veto) vetoes.push({ category: name, label: p.categories[name].label, source: "company facts", review: false });
+  } else {
+    reasons.push("no company facts yet; posting phrases only");
+  }
+  const evidence = postingEvidence(job, p.categories);
+  for (const [name, hits] of Object.entries(evidence)) {
+    const c = p.categories[name];
+    if (cleared.has(name) || curated.has(name)) continue;
+    if (c.veto) {
+      vetoes.push({ category: name, label: c.label, source: "posting", review: true, evidence: hits.map((h) => h.context) });
+      continue;
+    }
+    if (hits.length < 2 || Number.isFinite(facts?.impact)) continue;
+    score += c.weight / 2;
+    reasons.push(`posting: ${c.label} ${c.weight > 0 ? "+" : ""}${c.weight / 2} (${hits.map((h) => h.term).join(", ")})`);
+  }
+  score = round(clamp(score));
+  const workplace = facts?.workplace || null;
+  return { score, vetoed: vetoes.length > 0, vetoes, reasons, workplace, known: Boolean(facts) };
+}
+function impactReasons(impact, policy2 = {}) {
+  const p = impactPolicy(policy2);
+  const out = [];
+  for (const v of impact.vetoes) out.push(`Impact veto: ${v.label}${v.review ? " (from posting text; add company facts to clear a false alarm)" : ""}`);
+  if (impact.score < p.minScore) out.push(`Impact ${impact.score} is below your floor of ${p.minScore}`);
+  const rating = impact.workplace?.rating;
+  if (p.minWorkplace !== null && Number.isFinite(rating) && rating < p.minWorkplace) out.push(`Workplace rating ${rating} is below your floor of ${p.minWorkplace}`);
+  return out;
+}
+
 // src/core.js
 var KIND = 30382;
 var TOPIC = "evolve-jobs-v1";
@@ -26,78 +228,459 @@ function setMatcher(engine) {
   matcher = engine;
 }
 var slug = /^[a-zA-Z0-9_-]{1,100}$/;
-function boardURL(board) {
-  if (!slug.test(board)) throw new Error("Invalid Lever board name");
-  return `https://api.lever.co/v0/postings/${board}?mode=json`;
+var API = {
+  lever: (board) => `https://api.lever.co/v0/postings/${board}?mode=json`,
+  greenhouse: (board) => `https://boards-api.greenhouse.io/v1/boards/${board}/jobs?content=true&pay_transparency=true`,
+  ashby: (board) => `https://api.ashbyhq.com/posting-api/job-board/${board}?includeCompensation=true`,
+  // Hacker News "Who is hiring?": the board is the monthly story ID, a posting is one top-level comment (see hn.js).
+  hn: (board) => `https://hn.algolia.com/api/v1/items/${board}`
+};
+var POSTING_ID = { lever: /^[a-zA-Z0-9-]{1,100}$/, greenhouse: /^[0-9]{1,20}$/, ashby: /^[0-9a-fA-F-]{36}$/, hn: /^[0-9]{1,12}$/ };
+var PAGES = {
+  lever: (board, id) => [`https://jobs.lever.co/${board}/${id}`, `https://jobs.lever.co/${board}/${id}/apply`],
+  greenhouse: (board, id) => [`https://job-boards.greenhouse.io/${board}/jobs/${id}`, `https://job-boards.greenhouse.io/${board}/jobs/${id}`],
+  ashby: (board, id) => [`https://jobs.ashbyhq.com/${board}/${id}`, `https://jobs.ashbyhq.com/${board}/${id}/application`],
+  hn: (board, id) => [`https://news.ycombinator.com/item?id=${id}`, `https://news.ycombinator.com/item?id=${id}`]
+};
+var PROVIDERS = Object.keys(API);
+function parseBoard(spec) {
+  const parts = String(spec).trim().split(":");
+  const [provider, board] = parts.length === 1 ? ["lever", parts[0]] : [parts[0].toLowerCase(), parts.slice(1).join(":")];
+  if (!Object.hasOwn(API, provider)) throw new Error(`Unsupported job board provider "${provider}" (use ${PROVIDERS.join(", ")})`);
+  if (!slug.test(board)) throw new Error(`Invalid ${provider} board name`);
+  return { provider, board };
+}
+function boardURL(board, provider = "lever") {
+  const p = parseBoard(`${provider}:${board}`);
+  return API[p.provider](p.board);
+}
+var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+var codePoint = (e) => {
+  const n = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+  return n > 0 && n <= 1114111 ? String.fromCodePoint(n) : " ";
+};
+var decode = (s) => s.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (m, e) => e[0] === "#" ? codePoint(e) : ENTITIES[e.toLowerCase()] ?? m);
+function htmlText(html) {
+  return decode(decode(String(html || "")).replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, " ").replace(/<(br|\/p|\/li|\/h[1-6]|\/div|\/ul|\/ol)\b[^>]*>/gi, "\n").replace(/<li\b[^>]*>/gi, "\n- ").replace(/<[^>]*>/g, " ")).replace(/[ \t ]+/g, " ").replace(/ *\n[\s]*/g, "\n").trim();
+}
+function apiDate(value, field, now2 = Date.now()) {
+  const at = typeof value === "number" ? value : typeof value === "string" && /^\d{4}-\d\d-\d\dT/.test(value) ? Date.parse(value) : NaN;
+  return Number.isFinite(at) && at >= Date.UTC(2e3, 0, 1) && at <= now2 + 3e5 ? { at, field } : null;
+}
+var dateFields = (posted, updated, payField = false) => ({ payField, listedAt: posted?.at ?? null, listedField: posted?.field ?? null, updatedAt: updated?.at ?? null, updatedField: updated?.field ?? null });
+var listing = (provider, board, id, fields, now2) => {
+  const [url, applyUrl] = PAGES[provider](board, id);
+  return {
+    version: 1,
+    id: `${provider}:${board}:${id}`,
+    provider,
+    board,
+    postingId: id,
+    company: board,
+    ...fields,
+    title: String(fields.title || "").slice(0, 300),
+    location: String(fields.location || "").slice(0, 300),
+    description: String(fields.description || "").slice(0, 5e4),
+    url,
+    applyUrl,
+    fetchedAt: now2
+  };
+};
+function annualRange(ranges) {
+  const ok = ranges.filter((r) => Number.isFinite(r.min) && r.min > 0 && /^[A-Z]{3}$/.test(r.currency || ""));
+  if (!ok.length || ok.length !== ranges.length || new Set(ok.map((r) => r.currency)).size !== 1) return { salaryMin: null, salaryMax: null, currency: null };
+  const maxes = ok.map((r) => r.max).filter((x) => Number.isFinite(x) && x > 0);
+  return { salaryMin: Math.min(...ok.map((r) => r.min)), salaryMax: maxes.length ? Math.max(...maxes) : null, currency: ok[0].currency };
+}
+function payFields(tiers, description) {
+  const api = tiers.map((t) => ({ ...t, kind: "base", source: "api" }));
+  const text = api.length ? [] : textPayTiers(description).map((t) => ({ ...t, source: "description" }));
+  const payTiers = [...api, ...text].slice(0, 12);
+  return { payTiers, ...annualRange(payTiers.filter((t) => t.kind === "base")) };
 }
 function normalize(board, post, now2 = Date.now()) {
   boardURL(board);
-  if (!/^[a-zA-Z0-9-]{1,100}$/.test(post.id)) throw new Error("Invalid posting ID");
+  if (!POSTING_ID.lever.test(post.id)) throw new Error("Invalid posting ID");
   const salary = post.salaryRange || {};
-  const annual = ["per-year", "per-year-salary"].includes(salary.interval);
+  const annual = ["per-year", "per-year-salary"].includes(salary.interval) && /^[A-Z]{3}$/.test(salary.currency || "");
+  const description = [post.descriptionPlain, ...(post.lists || []).map((x) => x.content?.replace(/<[^>]*>/g, " ")), post.additionalPlain].filter(Boolean).join("\n");
   return {
-    version: 1,
-    id: `lever:${board}:${post.id}`,
-    provider: "lever",
-    board,
-    postingId: post.id,
-    title: String(post.text || "").slice(0, 300),
-    company: board,
-    location: String(post.categories?.location || "").slice(0, 300),
-    remote: post.workplaceType === "remote",
-    description: [post.descriptionPlain, ...(post.lists || []).map((x) => x.content?.replace(/<[^>]*>/g, " ")), post.additionalPlain].filter(Boolean).join("\n").slice(0, 5e4),
-    salaryMin: annual && Number.isFinite(salary.min) && salary.min > 0 ? salary.min : null,
-    salaryMax: annual && Number.isFinite(salary.max) && salary.max > 0 ? salary.max : null,
-    currency: annual ? salary.currency : null,
-    url: `https://jobs.lever.co/${board}/${post.id}`,
-    applyUrl: `https://jobs.lever.co/${board}/${post.id}/apply`,
-    fetchedAt: now2
+    ...listing("lever", board, post.id, {
+      title: post.text,
+      location: post.categories?.location,
+      remote: post.workplaceType === "remote",
+      ...dateFields(apiDate(post.createdAt, "createdAt", now2), null, !!post.salaryRange),
+      description
+    }, now2),
+    ...payFields(annual && Number.isFinite(salary.min) && salary.min > 0 ? [{ label: "", min: salary.min, max: Number.isFinite(salary.max) && salary.max > 0 ? salary.max : null, currency: salary.currency }] : [], description)
   };
 }
-async function discover(board, request = fetch) {
-  const res = await request(boardURL(board), { signal: AbortSignal.timeout(2e4), redirect: "error" });
-  if (!res.ok) throw new Error(`Lever ${board}: HTTP ${res.status}`);
-  const rows = await res.json();
+function normalizeGreenhouse(board, post, now2 = Date.now()) {
+  boardURL(board, "greenhouse");
+  const id = String(post.id);
+  if (!POSTING_ID.greenhouse.test(id)) throw new Error("Invalid posting ID");
+  const all = post.pay_input_ranges || [];
+  const total = /on.?target|\bote\b|commission|variable|total\s+(comp|cash|pay|rewards|target)|base\s*\+|\btc\b|all.in|hour|month/i;
+  const noBase = all.some((r) => total.test(`${r.title || ""} ${r.blurb || ""}`));
+  const base = noBase ? [] : all.filter((r) => !/bonus|equity/i.test(r.title || "") || /\bbase\b|excluding/i.test(r.title || ""));
+  const ranges = base.map((r) => ({ label: [htmlText(r.title), htmlText(r.blurb)].filter(Boolean).join(" - ").slice(0, 400), min: r.min_cents / 100, max: r.max_cents / 100, currency: /^[A-Z]{3}$/.test(r.currency_type || "") ? r.currency_type : null })).filter((r) => r.currency && r.min > 0);
+  const description = htmlText(post.content);
+  const pay = payFields(ranges.length === base.length && ranges.every((r) => r.min >= 2e4) ? ranges : [], description);
+  const places = post.location?.name ? [post.location.name] : (post.offices || []).map((o) => o?.name).filter(Boolean);
+  return { ...listing("greenhouse", board, id, {
+    title: post.title,
+    company: String(post.company_name || "").trim().slice(0, 100) || board,
+    location: places.join("; "),
+    ...dateFields(apiDate(post.first_published, "first_published", now2), apiDate(post.updated_at, "updated_at", now2), all.length > 0),
+    remote: places.some((p) => /\bremote\b/i.test(p) && !/\b(no|non|not)[- ]remote|remote (is )?not (available|offered|possible)|hybrid|on-?site|in[- ]person|remote\s*\d/i.test(p)),
+    description
+  }, now2), ...pay };
+}
+function normalizeAshby(board, post, now2 = Date.now()) {
+  boardURL(board, "ashby");
+  if (!POSTING_ID.ashby.test(post.id || "")) throw new Error("Invalid posting ID");
+  if (post.isListed === false) return null;
+  const tiersOf = post.compensation?.compensationTiers;
+  const salary = (tiersOf?.length ? tiersOf.flatMap((t) => (t.components || []).map((c) => ({ ...c, label: htmlText(t.title).slice(0, 400) }))) : post.compensation?.summaryComponents || []).filter((c) => c.compensationType === "Salary");
+  const description = post.descriptionPlain || htmlText(post.descriptionHtml);
+  const ok = (c) => Number.isFinite(c.minValue) && c.minValue > 0 && /^[A-Z]{3}$/.test(c.currencyCode || "");
+  const pay = payFields(salary.every((c) => c.interval === "1 YEAR" && ok(c)) ? salary.map((c) => ({ label: c.label || "", min: c.minValue, max: Number.isFinite(c.maxValue) && c.maxValue > 0 ? c.maxValue : null, currency: c.currencyCode })) : [], description);
+  const places = [post.location, ...(post.secondaryLocations || []).map((l) => typeof l === "string" ? l : l?.location), post.address?.postalAddress?.addressCountry].filter(Boolean);
+  return { ...listing("ashby", board, post.id, {
+    title: post.title,
+    location: [...new Set(places)].join("; "),
+    ...dateFields(apiDate(post.publishedAt, "publishedAt", now2), null, (post.compensation?.summaryComponents || []).some((c) => c.compensationType === "Salary")),
+    // Live Ashby sends isRemote: true together with workplaceType 'Hybrid'; the workplace type is the stricter field.
+    remote: post.workplaceType ? post.workplaceType === "Remote" : post.isRemote === true,
+    description
+  }, now2), ...pay };
+}
+var NORMALIZE = { lever: normalize, greenhouse: normalizeGreenhouse, ashby: normalizeAshby };
+async function discover(spec, request = fetch, now2 = Date.now()) {
+  const { provider, board } = parseBoard(spec);
+  if (provider === "hn") throw new Error("Load Hacker News threads with the Hacker News source (CLI: discover-hn [YYYY-MM])");
+  const res = await request(API[provider](board), { signal: AbortSignal.timeout(2e4), redirect: "error" });
+  if (!res.ok) throw new Error(`${provider[0].toUpperCase() + provider.slice(1)} ${board}: HTTP ${res.status}`);
+  const data = await res.json();
+  const rows = provider === "lever" ? data : data?.jobs;
   if (!Array.isArray(rows) || rows.length > 2e4) throw new Error("Invalid board response");
-  return rows.map((row) => normalize(board, row));
+  return rows.map((row) => NORMALIZE[provider](board, row, now2)).filter(Boolean);
 }
 function validatePolicy(p) {
   if (!Number.isFinite(p.minAnnual) || p.minAnnual <= 0 || !/^[A-Z]{3}$/.test(p.currency || "")) throw new Error("Set a positive annual pay floor and ISO currency");
   for (const key of ["titleTerms", "requiredTerms", "excludedTerms", "locations"]) {
     if (!Array.isArray(p[key]) || p[key].some((x) => typeof x !== "string" || !x.trim())) throw new Error(`Invalid ${key}`);
   }
-  if (!p.titleTerms.length || !p.requiredTerms.length || !p.remoteOnly && !p.locations.length) throw new Error("Set role, qualification and location rules");
+  for (const key of ["excludedTitleTerms", "payRegions"]) if (p[key] !== void 0 && (!Array.isArray(p[key]) || p[key].some((x) => typeof x !== "string" || !x.trim()))) throw new Error(`Invalid ${key}`);
+  if (p.country !== void 0 && p.country !== "US") throw new Error('country can only be "US" (or left off)');
+  if (!p.titleTerms.length) throw new Error('titleTerms is empty: list the words a job title must contain, e.g. ["engineer"]');
+  if (!p.requiredTerms.length) throw new Error('requiredTerms is empty: list at least one word every posting must contain (a common one such as "experience" works for a broad scan)');
+  if (!p.remoteOnly && !p.locations.length) throw new Error("Set remoteOnly to true or list at least one location");
+  if (p.maxAgeDays !== void 0 && (!Number.isInteger(p.maxAgeDays) || p.maxAgeDays < 1 || p.maxAgeDays > 3650)) throw new Error("Maximum posting age must be a whole number of days, or left off");
+  if (p.impact !== void 0) impactPolicy(p.impact);
   return p;
 }
-function assess(job, policy2, now2 = Date.now()) {
+var NO_PAY = "Annual salary floor or currency not confirmed";
+var REVIEW_GROUP = "needs review (pay not posted or not read)";
+var STALE_DAYS = 45;
+var US_PLACE = /(?<![A-Za-z])(US|USA|U\.S\.A?|United States|North America)(?![A-Za-z])/;
+var NOT_US = /\b(not|outside|except|excluding|non|other than|anywhere but)\W+(the\s+)?(US|USA|U\.S\.A?|United States)(?![A-Za-z])/i;
+var placeText = (job) => job.provider === "hn" && US_PLACE.test(job.location) && !NOT_US.test(job.location) ? `${job.location}; United States` : job.location;
+var titleHas = (title, term) => {
+  const w = term.trim().toLowerCase(), body = w.replace(/\*$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  return new RegExp(`(?<![\\p{L}\\p{N}])${body}${w.endsWith("*") ? "" : "(?![\\p{L}\\p{N}])"}`, "u").test(title.toLowerCase());
+};
+var FOREIGN = /(?<![A-Za-z])(canada|canadian|ontario|quebec|british columbia|alberta|toronto|vancouver|montreal|mexico|brazil|argentina|colombia|chile|peru|uruguay|costa rica|latam|latin america|uk|united kingdom|england|scotland|ireland|london|france|germany|berlin|munich|spain|madrid|barcelona|portugal|lisbon|italy|netherlands|amsterdam|belgium|switzerland|zurich|austria|poland|warsaw|romania|bulgaria|czech\w*|hungary|sweden|stockholm|norway|denmark|finland|estonia|latvia|lithuania|ukraine|greece|turkey|israel|tel aviv|uae|dubai|saudi arabia|egypt|nigeria|kenya|south africa|emea|europe|apac|asia|africa|india|bangalore|bengaluru|pakistan|bangladesh|japan|tokyo|korea|seoul|china|hong kong|taiwan|singapore|malaysia|thailand|vietnam|philippines|indonesia|australia|sydney|new zealand)(?![A-Za-z])/i;
+var US_STATE_NAME = new RegExp(`(?<![A-Za-z])(${Object.values(US_STATES).map((x) => x.replace(/ State$/, "")).join("|")})(?![A-Za-z])`, "i");
+var US_STATE_CODE = new RegExp(`,\\s*(${Object.keys(US_STATES).filter((c) => c !== "DE").join("|")})\\s*(\\)|$)`);
+var usState = (place) => US_STATE_NAME.test(place) || US_STATE_CODE.test(place);
+var foreignOnly = (location2) => {
+  const places = String(location2 || "").split(/[;|]/).map((x) => x.trim()).filter(Boolean);
+  return places.length > 0 && places.every((p) => FOREIGN.test(p) && !usState(p) && !(US_PLACE.test(p) && !NOT_US.test(p)));
+};
+function assess(job, policy2, now2 = Date.now(), companies = {}) {
   validatePolicy(policy2);
   const reasons = [];
   const text = `${job.title}
 ${job.description}`.toLowerCase();
   if (!Number.isFinite(job.fetchedAt) || now2 - job.fetchedAt > 864e5 || job.fetchedAt > now2 + 3e5) reasons.push("Listing must be refreshed");
-  if (!matcher.salaryMeets(job.salaryMin ?? NaN, policy2.minAnnual) || job.currency !== policy2.currency) reasons.push("Annual salary floor or currency not confirmed");
-  if (!policy2.titleTerms.some((x) => matcher.contains(job.title.toLowerCase(), x.toLowerCase()))) reasons.push("Role does not match");
+  const pay = effectivePay(job, policy2);
+  if (!matcher.salaryMeets(pay.min ?? NaN, policy2.minAnnual)) reasons.push(pay.note?.startsWith("pay in ") ? `Pay is in another currency (${pay.note})` : NO_PAY);
+  if (job.provider === "hn") {
+    const ago = now2 - job.postedAt;
+    if (!Number.isFinite(job.postedAt) || ago < -3e5) reasons.push("Posted date unknown");
+    else if (ago > STALE_DAYS * 864e5) reasons.push(`Posted over ${STALE_DAYS} days ago`);
+  }
+  if (policy2.maxAgeDays !== void 0) {
+    const posted = job.listedAt ?? job.postedAt;
+    if (Number.isFinite(posted) && now2 - posted > policy2.maxAgeDays * 864e5) reasons.push(`Posted over ${policy2.maxAgeDays} days ago`);
+  }
+  if (!policy2.titleTerms.some((x) => titleHas(job.title, x)) || policy2.excludedTitleTerms?.some((x) => titleHas(job.title, x))) reasons.push("Role does not match");
   if (!policy2.requiredTerms.every((x) => matcher.contains(text, x.toLowerCase()))) reasons.push("Qualification keywords missing");
   if (policy2.excludedTerms.some((x) => matcher.contains(text, x.toLowerCase()))) reasons.push("Excluded terms present");
   if (policy2.remoteOnly && !job.remote) reasons.push("Remote work not confirmed");
-  if (policy2.locations.length && !policy2.locations.some((x) => matcher.contains(job.location.toLowerCase(), x.toLowerCase()))) reasons.push("Location does not match");
-  return { eligible: reasons.length === 0, reasons };
+  if (policy2.country === "US" && foreignOnly(job.location)) reasons.push("Location is outside the United States");
+  if (policy2.locations.length && !policy2.locations.some((x) => matcher.contains(placeText(job).toLowerCase(), x.toLowerCase()))) reasons.push("Location does not match");
+  const outcome = () => ({ eligible: reasons.length === 0, reasons, review: pay.min == null && reasons.length === 1 && reasons[0] === NO_PAY, pay });
+  if (policy2.impact === void 0) return outcome();
+  const impact = assessImpact(job, policy2.impact, companies);
+  reasons.push(...impactReasons(impact, policy2.impact));
+  return { ...outcome(), impact };
 }
 function publicJob(job) {
-  return Object.fromEntries(["version", "id", "provider", "board", "postingId", "title", "company", "location", "remote", "description", "salaryMin", "salaryMax", "currency", "url", "applyUrl", "fetchedAt"].map((k) => [k, job[k]]));
+  return Object.fromEntries(["version", "id", "provider", "board", "postingId", "title", "company", "location", "remote", "description", "salaryMin", "salaryMax", "currency", "url", "applyUrl", "fetchedAt", "contact", "postedAt", "lowConfidence", "payUnread", "listedAt", "listedField", "updatedAt", "updatedField", "payField", "payTiers"].map((k) => [k, job[k]]));
 }
 function parsePublicJob(raw) {
-  if (!raw || raw.version !== 1 || raw.provider !== "lever") throw new Error("Unsupported listing");
-  boardURL(raw.board);
-  if (!/^[a-zA-Z0-9-]{1,100}$/.test(raw.postingId) || raw.id !== `lever:${raw.board}:${raw.postingId}`) throw new Error("Invalid listing identity");
+  if (!raw || raw.version !== 1 || !Object.hasOwn(API, raw.provider ?? "")) throw new Error("Unsupported listing");
+  boardURL(raw.board, raw.provider);
+  if (typeof raw.postingId !== "string" || !POSTING_ID[raw.provider].test(raw.postingId) || raw.id !== `${raw.provider}:${raw.board}:${raw.postingId}`) throw new Error("Invalid listing identity");
   for (const key of ["title", "description", "location", "company"]) if (typeof raw[key] !== "string" || raw[key].length > 5e4) throw new Error("Invalid listing text");
   if (typeof raw.remote !== "boolean" || !Number.isFinite(raw.fetchedAt)) throw new Error("Invalid listing metadata");
   for (const key of ["salaryMin", "salaryMax"]) if (raw[key] !== null && (!Number.isFinite(raw[key]) || raw[key] <= 0)) throw new Error("Invalid pay");
   if (raw.currency !== null && !/^[A-Z]{3}$/.test(raw.currency)) throw new Error("Invalid currency");
-  const clean3 = publicJob(raw);
-  clean3.url = `https://jobs.lever.co/${raw.board}/${raw.postingId}`;
-  clean3.applyUrl = `${clean3.url}/apply`;
-  return clean3;
+  const clean4 = publicJob(raw);
+  if (raw.provider === "hn") {
+    if (raw.contact != null && (typeof raw.contact !== "string" || raw.contact.length > 300)) throw new Error("Invalid contact");
+    if (raw.postedAt != null && !Number.isFinite(raw.postedAt)) throw new Error("Invalid posted time");
+    if (typeof raw.lowConfidence !== "boolean") throw new Error("Invalid listing metadata");
+    clean4.payUnread = raw.payUnread === true;
+  } else for (const key of ["contact", "postedAt", "lowConfidence", "payUnread"]) delete clean4[key];
+  const at = (v) => Number.isFinite(v) && v >= Date.UTC(2e3, 0, 1) && v <= Date.now() + 3e5 ? v : null;
+  const field = (v, f) => v != null && at(v) != null && ["createdAt", "first_published", "updated_at", "publishedAt"].includes(f) ? f : null;
+  if (raw.listedAt !== void 0) {
+    clean4.listedField = field(raw.listedAt, raw.listedField);
+    clean4.listedAt = clean4.listedField && at(raw.listedAt);
+  }
+  if (raw.updatedAt !== void 0) {
+    clean4.updatedField = field(raw.updatedAt, raw.updatedField);
+    clean4.updatedAt = clean4.updatedField && at(raw.updatedAt);
+  }
+  if (raw.payField !== void 0) clean4.payField = raw.payField === true;
+  if (raw.payTiers !== void 0) clean4.payTiers = (Array.isArray(raw.payTiers) ? raw.payTiers : []).slice(0, 12).filter((t) => t && Number.isFinite(t.min) && t.min > 0 && (t.max == null || Number.isFinite(t.max)) && /^[A-Z]{3}$/.test(t.currency || "") && ["base", "ote"].includes(t.kind)).map((t) => ({ label: String(t.label ?? "").slice(0, 400), min: t.min, max: t.max ?? null, currency: t.currency, kind: t.kind, source: t.source === "description" ? "description" : "api" }));
+  [clean4.url, clean4.applyUrl] = PAGES[raw.provider](raw.board, raw.postingId);
+  return clean4;
+}
+
+// src/posting.js
+var OLD_DAYS = 90;
+var RECENT_UPDATE_DAYS = 14;
+var DAY = 864e5;
+var SUPPORTED = "Paste a job link from jobs.lever.co/<company>/<id>, boards.greenhouse.io/<company>/jobs/<id>, job-boards.greenhouse.io/<company>/jobs/<id> or jobs.ashbyhq.com/<company>/<id>.";
+var FIELD_HELP = {
+  createdAt: "Lever createdAt: when the posting was created in Lever. A reposted job gets a new posting and a new date.",
+  first_published: "Greenhouse first_published: when the job was first published on the board.",
+  updated_at: "Greenhouse updated_at: the last time the job was changed in Greenhouse. Any edit counts, and a change can touch many postings on a board at once, so it is not proof of a fresh opening.",
+  publishedAt: "Ashby publishedAt: when the posting was published on the Ashby job board. Ashby's public API gives no last-updated date."
+};
+function parsePostingURL(input) {
+  let u;
+  try {
+    u = new URL(String(input).trim());
+  } catch {
+    throw new Error(`That is not a link. ${SUPPORTED}`);
+  }
+  if (u.protocol !== "https:" || u.username || u.password || u.port) throw new Error(`Use the https link of the posting. ${SUPPORTED}`);
+  const parts = u.pathname.split("/").filter(Boolean);
+  const host = u.hostname.toLowerCase();
+  let provider, board, id;
+  if (host === "jobs.lever.co" && (parts.length === 2 || parts.length === 3 && parts[2] === "apply")) [provider, board, id] = ["lever", parts[0], parts[1]];
+  else if ((host === "boards.greenhouse.io" || host === "job-boards.greenhouse.io") && parts.length === 3 && parts[1] === "jobs") [provider, board, id] = ["greenhouse", parts[0], parts[2]];
+  else if (host === "jobs.ashbyhq.com" && (parts.length === 2 || parts.length === 3 && parts[2] === "application")) [provider, board, id] = ["ashby", parts[0], parts[1]];
+  else throw new Error(`Not a supported posting link (company-hosted career pages, other regions and links without a posting ID are not supported). ${SUPPORTED}`);
+  if (provider === "greenhouse" && !/^\d{1,20}$/.test(id)) throw new Error(`The Greenhouse link needs a numeric job ID. ${SUPPORTED}`);
+  if (provider === "ashby" && !/^[0-9a-fA-F-]{36}$/.test(id)) throw new Error(`The Ashby link needs the posting ID (a 36-character code). ${SUPPORTED}`);
+  if (provider === "lever" && !/^[a-zA-Z0-9-]{1,100}$/.test(id)) throw new Error(`The Lever link has an invalid posting ID. ${SUPPORTED}`);
+  try {
+    parseBoard(`${provider}:${board}`);
+  } catch {
+    throw new Error(`The company name in the link is not valid. ${SUPPORTED}`);
+  }
+  return { provider, board, id };
+}
+var norm = (t) => String(t || "").trim().replace(/\s+/g, " ").toLowerCase();
+var days = (from, now2) => Math.max(0, Math.floor((now2 - from) / DAY));
+var formatDate = (ms) => `${new Date(ms).toISOString().slice(0, 10)} (UTC)`;
+var BOARD_WIDE = 0.25;
+var AMOUNT2 = /[$€£]\s?\d{2,3}(,\d{3}|\s?k)\b/i;
+async function checkPosting(url, request = fetch, now2 = Date.now()) {
+  const { provider, board, id } = parsePostingURL(url);
+  let all;
+  try {
+    all = await discover(`${provider}:${board}`, request, now2);
+  } catch (error) {
+    const why = String(error.message).match(/HTTP \d+/)?.[0] || String(error.message).replace(/^[^:]*: /, "");
+    throw new Error(`Couldn't read ${board}'s ${provider[0].toUpperCase() + provider.slice(1)} board (${why})`);
+  }
+  const found = all.find((j) => j.postingId.toLowerCase() === id.toLowerCase());
+  if (!found) return { live: false, provider, board, id, boardSize: all.length, flags: ["Not in this company's current public listings: the posting was closed, filled, unlisted or the link is wrong."] };
+  const twins = all.filter((j) => j !== found && j.title && norm(j.title) === norm(found.title));
+  const sameTitle = twins.filter((j) => norm(j.location) === norm(found.location)).length, elsewhere = twins.length - sameTitle;
+  const posted = found.listedAt == null ? null : { at: found.listedAt, field: found.listedField, days: days(found.listedAt, now2) };
+  const updated = found.updatedAt == null ? null : { at: found.updatedAt, field: found.updatedField, days: days(found.updatedAt, now2) };
+  if (updated) {
+    const sameDay = all.filter((j) => j.updatedAt != null && formatDate(j.updatedAt) === formatDate(updated.at)).length;
+    if (sameDay >= 3 && sameDay / all.length >= BOARD_WIDE) updated.boardWide = { same: sameDay, total: all.length };
+  }
+  const flags = [];
+  if (!posted) flags.push("No posting date: this board's API did not give one, so age cannot be checked.");
+  else if (posted.days >= OLD_DAYS) flags.push(`Open ${OLD_DAYS}+ days: posted ${posted.days} days ago (${posted.field}).`);
+  if (posted && updated && !updated.boardWide && posted.days >= OLD_DAYS && updated.days <= RECENT_UPDATE_DAYS && updated.at - posted.at > 30 * DAY) flags.push(`Updated recently but posted long ago: ${updated.field} is ${updated.days} days ago, ${posted.field} is ${posted.days} days ago. An update can be a routine edit or a refresh of an old opening; the API does not say which.`);
+  if (sameTitle > 0) flags.push(`${sameTitle} other open ${sameTitle === 1 ? "posting has" : "postings have"} the same title and location at this company. That can mean several hires, or an evergreen or repeated opening; the listing does not say.`);
+  if (found.salaryMin == null) flags.push(found.payField ? "Pay is posted but not as a plain annual base range (for example on-target earnings, commission or hourly). Read it on the employer page." : AMOUNT2.test(found.description) ? "No pay in the API's pay field, but the description appears to state an amount. Read it on the employer page." : "No pay in the API's pay field. The description may still state it.");
+  return { live: true, provider, board, id, boardSize: all.length, listing: found, posted, updated, sameTitle, sameTitleElsewhere: elsewhere, flags };
+}
+var clean = (text) => String(text).replace(/\u001b\][^\u0007\u001b]*(\u0007|\u001b\\)?/g, "?").replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "?").replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g, "?");
+function checkLines(r) {
+  return rawLines(r).map(clean);
+}
+function rawLines(r) {
+  if (!r.live) return [`Not found: ${r.provider}:${r.board}:${r.id}`, `The board lists ${r.boardSize} open postings now and this is not one of them.`, ...r.flags];
+  const j = r.listing, pay = j.salaryMin ? effectivePay(j, { currency: j.currency }) : null, line = (d, label) => d ? `${label}: ${formatDate(d.at)}, ${d.days} days ago [${d.field}] ${FIELD_HELP[d.field] || ""}${d.boardWide ? ` ${d.boardWide.same} of ${d.boardWide.total} postings on this board share this update date (a board-wide change), so it says nothing about this posting.` : ""}`.trim() : `${label}: not given by this board's API`;
+  return [
+    `Live: ${j.title} at ${j.company} (${j.provider})`,
+    line(r.posted, "Posted"),
+    line(r.updated, "Updated"),
+    j.salaryMin ? `Posted pay: ${j.currency} ${pay.min.toLocaleString()} \u2013 ${pay.max ? pay.max.toLocaleString() : "undisclosed"} / year${j.payTiers?.length > 1 ? ` (lowest of ${j.payTiers.length} tiers)` : ""}${j.payTiers?.some((t) => t.kind === "base" && t.source === "description") ? " [read from the description text]" : ""}` : j.payField ? "Posted pay: not read as a plain annual base range" : "Posted pay: none given",
+    `Location: ${j.location || "not stated"}${j.remote ? " (remote)" : ""}`,
+    `Other open postings with the same title at this company: ${r.sameTitle} at the same location, ${r.sameTitleElsewhere} at other locations`,
+    ...r.flags.length ? ["Flags:", ...r.flags.map((f) => `- ${f}`)] : ["Flags: none"],
+    `Employer page: ${j.url}`
+  ];
+}
+
+// src/hn.js
+var SEARCH = "https://hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring&hitsPerPage=50";
+var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+var parseMonth = (m) => {
+  if (m == null || m === "" || m === "latest") return null;
+  const hit = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(m).trim());
+  if (!hit) throw new Error("Choose a month as YYYY-MM, e.g. 2026-12, or leave it blank for the latest thread");
+  return `${MONTHS[Number(hit[2]) - 1]} ${hit[1]}`;
+};
+var FIREBASE = "https://hacker-news.firebaseio.com/v0/item/";
+var TITLE = /^Ask HN: Who is hiring\? \(([A-Z][a-z]+ \d{4})\)$/;
+function commentText(html) {
+  return decode(String(html || "").slice(0, 6e4).replace(/<a\b[^>]*?\bhref="([^"]*)"[^>]*>[\s\S]*?<\/a>/gi, " $1 ").replace(/<(br|p)\b[^>]*>/gi, "\n").replace(/<\/(pre|li|ul|ol)>/gi, "\n").replace(/<[^>]*>/g, "")).replace(/[ \t ]+/g, " ").replace(/ *\n[\s]*/g, "\n").trim();
+}
+var SYMBOL2 = { "$": "USD", "\u20AC": "EUR", "\xA3": "GBP" };
+var SYMBOL_CODES = { "$": ["USD", "CAD", "AUD"], "\u20AC": ["EUR"], "\xA3": ["GBP"] };
+var CODE2 = /\b(USD|EUR|GBP|CAD|AUD|CHF)\b/g;
+var NUM2 = "(\\d{1,3}(?:,\\d{3}){1,3}|\\d{1,9}(?:\\.\\d{1,3})?)\\s*(k)?";
+var RANGE2 = new RegExp(`([$\u20AC\xA3])?\\s*${NUM2}\\s*(?:-|\u2013|\u2014|\\bto\\b)\\s*([$\u20AC\xA3])?\\s*${NUM2}`, "gi");
+var AMOUNT3 = new RegExp(`[$\u20AC\xA3]\\s*${NUM2}|\\b${NUM2}\\s*(?:USD|EUR|GBP|CAD|AUD|CHF)\\b`, "gi");
+var NOT_ANNUAL = /\/\s*(h|hr|hour|day|d|wk|week|mo|month)\b|\b(per|an?)\s+(hour|day|week|month)|\b(hourly|daily|weekly|monthly)\b/i;
+var OTHER_DOLLAR_PREFIX2 = /(?<![A-Za-z])(?!US\$)[A-Z]{1,3}\$/i;
+var OTHER_DOLLAR_PLACE = /\b(canad\w*|australia\w*|new zealand|singapore|hong kong|mexic\w*|taiwan|brazil\w*|toronto|vancouver|sydney)\b/i;
+var TOTAL_ONLY = /\b(ote|on.?target|total comp\w*|commission|variable|tc|total)\b|all[- ]in|cash\s*\+\s*equity|incl\w*\.?\s+equity/i;
+var QUALIFIER = /^\s*\(\s*(?:[^)]*\b(?:junior|jr|senior|sr|staff|principal|mid|entry|lead|intern\w*|engineer\w*|developer\w*|designer\w*|manager|director|scientist\w*|analyst\w*)\b)/i;
+function headerPay(header) {
+  header = String(header).slice(0, 1e3);
+  const none = annualRange([]);
+  if (NOT_ANNUAL.test(header)) return none;
+  let offset = 0;
+  const found = header.split("|").flatMap((seg2) => {
+    const at2 = offset;
+    offset += seg2.length + 1;
+    return [...seg2.matchAll(RANGE2)].filter((m) => !/^\s*(%|m\b|million|bn?\b)/i.test(seg2.slice(m.index + m[0].length))).map((m) => ({ m, seg: seg2, at: at2 }));
+  });
+  if (found.length !== 1) return none;
+  const { m: [whole, s1, a, k1, s2, b, k2], seg, at, m: { index } } = found[0];
+  const after = seg.slice(index + whole.length), before = seg.slice(0, index);
+  const baseNext = /^\s*base\b/i.test(after) || /\bbase[:\s]*$/i.test(before);
+  const total = TOTAL_ONLY.test(header);
+  if (total && !baseNext) return none;
+  if (!total) {
+    const rangeStart = at + index, rangeEnd = rangeStart + whole.length;
+    if ([...header.matchAll(AMOUNT3)].some((x) => x.index < rangeStart || x.index >= rangeEnd)) return none;
+  }
+  if (QUALIFIER.test(after)) return none;
+  if (seg.split(/,|\band\b|\/|&/i).filter((part) => ROLE.test(part)).length > 1) return none;
+  const kAny = k1 || k2;
+  const num2 = (x, k) => Number(x.replace(/,/g, "")) * (k || kAny && Number(x.replace(/,/g, "")) < 1e3 ? 1e3 : 1);
+  const min = num2(a, k1), max = num2(b, k2);
+  const codes = new Set(header.toUpperCase().match(CODE2) || []);
+  const symbol = s1 || s2;
+  if (codes.size > 1 || !codes.size && !symbol) return none;
+  if (symbol && codes.size && ![...codes].every((c) => SYMBOL_CODES[symbol].includes(c))) return none;
+  if (OTHER_DOLLAR_PREFIX2.test(header)) return none;
+  if (symbol === "$" && !codes.size && OTHER_DOLLAR_PLACE.test(header)) return none;
+  if (!(min >= 2e4 && max >= min && max <= 5e6)) return none;
+  return annualRange([{ min, max, currency: codes.size ? [...codes][0] : SYMBOL2[symbol] }]);
+}
+var ROLE = /\b(engineer\w*|developer\w*|programmer|designer|architect\w*|scientist\w*|analyst\w*|manager|director|lead|head of|founder|cto|ceo|vp|vpe|sre|devops|researcher|administrator|sysadmin\w*|recruiter|intern\w*|product|support|swe|fde|pm|qa|security|specialist|consultant|writer|marketer|marketing|sales|accountant)\b/i;
+var NOT_PLACE = /^(full[- ]?time|part[- ]?time|contract\w*|visa\b.*|equity|apply\b.*|https?:\/\/\S+|\S+@\S+)$/i;
+var LINK = /https?:\/\/[^\s<>"')\]]+/i;
+var EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+var STYLE = /\b(remote|hybrid|on-?site)\b/i;
+var PAYISH = new RegExp(`[$\u20AC\xA3]|${RANGE2.source}`, "i");
+var isRole = (x) => /^roles?:/i.test(x) || ROLE.test(x);
+var companyName = (x) => {
+  try {
+    if (/^https?:\/\//i.test(x)) return new URL(x).hostname.replace(/^www\./, "");
+  } catch {
+  }
+  return x.slice(0, 100);
+};
+var hasRemote = (s) => /\bremote\b/i.test(s) && !/\b(no|not|non)[- ]remote\b|\bremote\b[^|]{0,12}\bnot\b|\bremote\s*[:?]?\s*no\b/i.test(s);
+var NOT_REMOTE = /\b(hybrid|on-?site|in-?office|in[- ]person|mostly|some remote|occasional\w*)\b/i;
+function parseComment(storyId, comment, now2 = Date.now()) {
+  const text = commentText(comment?.text);
+  const header = text.split("\n")[0].slice(0, 1e3);
+  const parts = header.split("|").map((x) => x.trim()).filter(Boolean);
+  if (!header || !Number.isInteger(comment.id) || comment.dead || comment.deleted) return null;
+  const lowConfidence = parts.length < 3;
+  const rest = lowConfidence ? [] : parts.slice(1);
+  const roles = rest.filter(isRole).map((x) => x.replace(/^roles?:\s*/i, ""));
+  const pay = lowConfidence ? annualRange([]) : headerPay(header);
+  const places = rest.filter((x) => !NOT_PLACE.test(x) && !PAYISH.test(x) && (!isRole(x) || STYLE.test(x)));
+  const scan = text.slice(0, 2e4);
+  const link = scan.match(LINK)?.[0].replace(/[.,;:!?]+$/, "") || "", email = scan.match(EMAIL)?.[0] || "";
+  const mentionsRemote = places.some(hasRemote) && !NOT_REMOTE.test(places.join(" | "));
+  const payUnread = !lowConfidence && pay.salaryMin == null && PAYISH.test(header);
+  return {
+    ...listing("hn", String(storyId), String(comment.id), {
+      company: companyName(parts[0] || header),
+      title: roles.join(" / "),
+      location: places.join("; "),
+      remote: mentionsRemote,
+      description: text
+    }, now2),
+    ...pay,
+    lowConfidence,
+    payUnread,
+    contact: (link || email).slice(0, 300) || null,
+    postedAt: Number.isFinite(comment.time) ? comment.time * 1e3 : null
+  };
+}
+async function discoverHN(month, request = fetch, onProgress) {
+  const wanted = parseMonth(month);
+  const get = async (url) => {
+    const res = await request(url, { signal: AbortSignal.timeout(2e4), redirect: "error" });
+    if (!res.ok) throw new Error(`Hacker News: HTTP ${res.status}`);
+    return res.json();
+  };
+  const found = await get(wanted ? `${SEARCH}&query=${encodeURIComponent(`Who is hiring? (${wanted})`)}` : SEARCH);
+  const story = (found?.hits || []).find((h) => TITLE.test(h.title) && (!wanted || TITLE.exec(h.title)[1] === wanted) && /^\d{1,12}$/.test(String(h.objectID)));
+  if (!story) throw new Error(wanted ? `No "Who is hiring?" thread found for ${wanted}` : 'No "Who is hiring?" thread found');
+  const kids = (await get(`${FIREBASE}${story.objectID}.json`))?.kids;
+  if (!Array.isArray(kids) || kids.length > 5e3 || !kids.every(Number.isInteger)) throw new Error("Invalid Hacker News thread");
+  const comments = new Array(kids.length);
+  let next = 0, done = 0;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (next < kids.length) {
+      const i2 = next++;
+      try {
+        comments[i2] = await get(`${FIREBASE}${kids[i2]}.json`);
+      } catch {
+        comments[i2] = null;
+      }
+      onProgress?.(++done, kids.length);
+    }
+  }));
+  const now2 = Date.now();
+  const jobs2 = comments.map((c, i2) => c?.type === "comment" && c.id === kids[i2] ? parseComment(story.objectID, c, now2) : null).filter(Boolean);
+  const failed = comments.filter((c) => c === null).length;
+  return { title: story.title, comments: kids.length, failed, jobs: jobs2 };
 }
 
 // node_modules/@noble/hashes/utils.js
@@ -141,7 +724,7 @@ function aoutput(out, instance) {
     throw new Error('"digestInto() output" expected to be of length >=' + min);
   }
 }
-function clean(...arrays) {
+function clean2(...arrays) {
   for (let i2 = 0; i2 < arrays.length; i2++) {
     arrays[i2].fill(0);
   }
@@ -291,7 +874,7 @@ var HashMD = class {
     const { buffer, view, blockLen, isLE: isLE2 } = this;
     let { pos } = this;
     buffer[pos++] = 128;
-    clean(this.buffer.subarray(pos));
+    clean2(this.buffer.subarray(pos));
     if (this.padOffset > blockLen - pos) {
       this.process(view, 0);
       pos = 0;
@@ -468,11 +1051,11 @@ var SHA2_32B = class extends HashMD {
     this.set(A, B, C, D, E, F, G, H);
   }
   roundClean() {
-    clean(SHA256_W);
+    clean2(SHA256_W);
   }
   destroy() {
     this.set(0, 0, 0, 0, 0, 0, 0, 0);
-    clean(this.buffer);
+    clean2(this.buffer);
   }
 };
 var _SHA256 = class extends SHA2_32B {
@@ -1289,7 +1872,7 @@ var _HMAC = class {
     for (let i2 = 0; i2 < pad2.length; i2++)
       pad2[i2] ^= 54 ^ 92;
     this.oHash.update(pad2);
-    clean(pad2);
+    clean2(pad2);
   }
   update(buf) {
     aexists(this);
@@ -2409,8 +2992,8 @@ function chain(...args) {
   const id = (a) => a;
   const wrap = (a, b) => (c) => a(b(c));
   const encode = args.map((x) => x.encode).reduceRight(wrap, id);
-  const decode2 = args.map((x) => x.decode).reduce(wrap, id);
-  return { encode, decode: decode2 };
+  const decode3 = args.map((x) => x.decode).reduce(wrap, id);
+  return { encode, decode: decode3 };
 }
 // @__NO_SIDE_EFFECTS__
 function alphabet(letters) {
@@ -2623,7 +3206,7 @@ function genBech32(encoding) {
     const sum = bechChecksum(lowered, words, ENCODING_CONST);
     return `${lowered}1${BECH_ALPHABET.encode(words)}${sum}`;
   }
-  function decode2(str, limit = 90) {
+  function decode3(str, limit = 90) {
     astr("bech32.decode input", str);
     const slen = str.length;
     if (slen < 8 || limit !== false && slen > limit)
@@ -2644,9 +3227,9 @@ function genBech32(encoding) {
       throw new Error(`Invalid checksum in ${str}: expected "${sum}"`);
     return { prefix, words };
   }
-  const decodeUnsafe = unsafeWrapper(decode2);
+  const decodeUnsafe = unsafeWrapper(decode3);
   function decodeToBytes(str) {
-    const { prefix, words } = decode2(str, false);
+    const { prefix, words } = decode3(str, false);
     return { prefix, words, bytes: fromWords(words) };
   }
   function encodeFromBytes(prefix, bytes) {
@@ -2654,7 +3237,7 @@ function genBech32(encoding) {
   }
   return {
     encode,
-    decode: decode2,
+    decode: decode3,
     encodeFromBytes,
     decodeToBytes,
     decodeUnsafe,
@@ -2705,7 +3288,7 @@ function aoutput2(out, instance) {
 function u32(arr) {
   return new Uint32Array(arr.buffer, arr.byteOffset, Math.floor(arr.byteLength / 4));
 }
-function clean2(...arrays) {
+function clean3(...arrays) {
   for (let i2 = 0; i2 < arrays.length; i2++) {
     arrays[i2].fill(0);
   }
@@ -2833,7 +3416,7 @@ var sbox = /* @__PURE__ */ (() => {
     x |= x << 8;
     box[t[i2]] = (x ^ x >> 4 ^ x >> 5 ^ x >> 6 ^ x >> 7 ^ 99) & 255;
   }
-  clean2(t);
+  clean3(t);
   return box;
 })();
 var invSbox = /* @__PURE__ */ sbox.map((_, j) => sbox.indexOf(j));
@@ -2888,7 +3471,7 @@ function expandKeyLE(key) {
       t = subByte(t);
     xk[i2] = xk[i2 - Nk] ^ t;
   }
-  clean2(...toClean);
+  clean3(...toClean);
   return xk;
 }
 function expandKeyDecLE(key) {
@@ -2901,7 +3484,7 @@ function expandKeyDecLE(key) {
     for (let j = 0; j < 4; j++)
       xk[i2 + j] = encKey[Nk - i2 - 4 + j];
   }
-  clean2(encKey);
+  clean3(encKey);
   for (let i2 = 4; i2 < Nk - 4; i2++) {
     const x = xk[i2];
     const w = applySbox(sbox2, x, x, x, x);
@@ -3025,7 +3608,7 @@ var cbc = /* @__PURE__ */ wrapCipher({ blockSize: 16, nonceLength: 16 }, functio
         ({ s0, s1, s2, s3 } = encrypt(xk, s0, s1, s2, s3));
         o[i2++] = s0, o[i2++] = s1, o[i2++] = s2, o[i2++] = s3;
       }
-      clean2(...toClean);
+      clean3(...toClean);
       return _out;
     },
     decrypt(ciphertext, dst) {
@@ -3049,7 +3632,7 @@ var cbc = /* @__PURE__ */ wrapCipher({ blockSize: 16, nonceLength: 16 }, functio
         const { s0: o0, s1: o1, s2: o2, s3: o3 } = decrypt(xk, s0, s1, s2, s3);
         o[i2++] = o0 ^ ps0, o[i2++] = o1 ^ ps1, o[i2++] = o2 ^ ps2, o[i2++] = o3 ^ ps3;
       }
-      clean2(...toClean);
+      clean3(...toClean);
       return validatePCKS(dst, pcks5);
     }
   };
@@ -3147,7 +3730,7 @@ var _CMAC = class {
     }
     xorBlock(x, m_last);
     encryptBlock(this.xk, x);
-    clean2(m_last);
+    clean3(m_last);
     return x;
   }
   destroy() {
@@ -3155,7 +3738,7 @@ var _CMAC = class {
     if (destroyed)
       return;
     this.destroyed = true;
-    clean2(buffer, xk, k1, k2);
+    clean3(buffer, xk, k1, k2);
   }
 };
 var cmac = (key, message2) => new _CMAC(key).update(message2).digest();
@@ -3265,7 +3848,7 @@ function createCipher(core, opts) {
     }
     const n32 = u32(nonce);
     runCipher(core, sigma, k32, n32, data, output, counter, rounds);
-    clean2(...toClean);
+    clean3(...toClean);
     return output;
   };
 }
@@ -3462,7 +4045,7 @@ var Poly1305 = class {
       f = (h[i2] + pad2[i2] | 0) + (f >>> 16) | 0;
       h[i2] = f & 65535;
     }
-    clean2(g);
+    clean3(g);
   }
   update(data) {
     aexists2(this);
@@ -3488,7 +4071,7 @@ var Poly1305 = class {
     return this;
   }
   destroy() {
-    clean2(this.h, this.r, this.buffer, this.pad);
+    clean3(this.h, this.r, this.buffer, this.pad);
   }
   digestInto(out) {
     aexists2(this);
@@ -3724,7 +4307,7 @@ function computeTag(fn, key, nonce, ciphertext, AAD) {
   updatePadded(h, ciphertext);
   h.update(lengths);
   const res = h.digest();
-  clean2(authKey, lengths);
+  clean3(authKey, lengths);
   return res;
 }
 var _poly1305_aead = (xorStream) => (key, nonce, AAD) => {
@@ -3738,7 +4321,7 @@ var _poly1305_aead = (xorStream) => (key, nonce, AAD) => {
       xorStream(key, nonce, oPlain, oPlain, 1);
       const tag = computeTag(xorStream, key, nonce, oPlain, AAD);
       output.set(tag, plength);
-      clean2(tag);
+      clean3(tag);
       return output;
     },
     decrypt(ciphertext, output) {
@@ -3750,7 +4333,7 @@ var _poly1305_aead = (xorStream) => (key, nonce, AAD) => {
         throw new Error("invalid tag");
       output.set(ciphertext.subarray(0, -tagLength));
       xorStream(key, nonce, output, output, 1);
-      clean2(tag);
+      clean3(tag);
       return output;
     }
   };
@@ -3790,7 +4373,7 @@ function expand(hash, prk, info, length = 32) {
   }
   HMAC.destroy();
   HMACTmp.destroy();
-  clean(T, HKDF_COUNTER);
+  clean2(T, HKDF_COUNTER);
   return okm.slice(0, length);
 }
 
@@ -5517,7 +6100,7 @@ __export(nip19_exports, {
   BECH32_REGEX: () => BECH32_REGEX,
   Bech32MaxSize: () => Bech32MaxSize,
   NostrTypeGuard: () => NostrTypeGuard,
-  decode: () => decode,
+  decode: () => decode2,
   decodeNostrURI: () => decodeNostrURI,
   encodeBytes: () => encodeBytes,
   naddrEncode: () => naddrEncode,
@@ -5550,12 +6133,12 @@ function decodeNostrURI(nip19code) {
   try {
     if (nip19code.startsWith("nostr:"))
       nip19code = nip19code.substring(6);
-    return decode(nip19code);
+    return decode2(nip19code);
   } catch (_err) {
     return { type: "invalid", data: null };
   }
 }
-function decode(code) {
+function decode2(code) {
   let { prefix, words } = bech32.decode(code, Bech32MaxSize);
   let data = new Uint8Array(bech32.fromWords(words));
   switch (prefix) {
@@ -6315,7 +6898,7 @@ function parse2(uri) {
   return {
     uri: match[0],
     value: match[1],
-    decoded: decode(match[1])
+    decoded: decode2(match[1])
   };
 }
 var nip22_exports = {};
@@ -6549,7 +7132,7 @@ function* parse4(content) {
         const end = m ? u + 60 + m.index : max;
         try {
           let pointer;
-          let { data, type } = decode(content.slice(u + 1, end));
+          let { data, type } = decode2(content.slice(u + 1, end));
           switch (type) {
             case "npub":
               pointer = { pubkey: data };
@@ -7632,15 +8215,17 @@ function relayURLs(urls) {
   return urls;
 }
 function makeEvent(job, key) {
-  const listing = parsePublicJob(publicJob(job));
-  return finalizeEvent({ kind: KIND, created_at: Math.floor(Date.now() / 1e3), tags: [["d", listing.id], ["t", TOPIC]], content: JSON.stringify(listing) }, key);
+  const listing2 = parsePublicJob(publicJob(job));
+  if (listing2.provider === "hn") throw new Error("Hacker News posts are never published");
+  return finalizeEvent({ kind: KIND, created_at: Math.floor(Date.now() / 1e3), tags: [["d", listing2.id], ["t", TOPIC]], content: JSON.stringify(listing2) }, key);
 }
 function readEvent(raw) {
   const event = Object.fromEntries(["id", "pubkey", "created_at", "kind", "tags", "content", "sig"].map((k) => [k, raw[k]]));
   if (event.kind !== KIND || !verifyEvent(event) || !event.tags.some((x) => x[0] === "t" && x[1] === TOPIC) || event.content.length > 75e3 || event.created_at > Date.now() / 1e3 + 300 || event.created_at < Date.now() / 1e3 - 86400) throw new Error("Invalid or stale event");
   const job = parsePublicJob(JSON.parse(event.content));
+  if (job.provider === "hn") throw new Error("Hacker News posts are not accepted from relays");
   if (!event.tags.some((x) => x[0] === "d" && x[1] === job.id)) throw new Error("Wrong event identity");
-  return job;
+  return { ...job, listedAt: null, listedField: null, updatedAt: null, updatedField: null };
 }
 async function receive(urls) {
   relayURLs(urls);
@@ -7684,12 +8269,15 @@ try {
 }
 var jobs = [];
 var policy;
+var live = /* @__PURE__ */ new WeakSet();
 function message(text) {
   $("#status").textContent = text;
 }
 function readRules() {
   const data = new FormData(form);
   const p = { minAnnual: Number(data.get("minAnnual")), currency: data.get("currency").trim(), remoteOnly: data.has("remoteOnly") };
+  const age = String(data.get("maxAgeDays") || "").trim();
+  if (age) p.maxAgeDays = Number(age);
   for (const key of ["titleTerms", "requiredTerms", "excludedTerms", "locations"]) p[key] = data.get(key).split(",").map((x) => x.trim()).filter(Boolean);
   return p;
 }
@@ -7712,25 +8300,54 @@ function node(tag, text, className) {
   if (className) el.className = className;
   return el;
 }
+var group = ({ result }) => result.eligible ? 0 : result.review ? 1 : 2;
 function render() {
   const root = $("#listings");
   root.replaceChildren();
   let rows;
   try {
-    rows = jobs.map((job) => ({ job, result: assess(job, policy) })).sort((a, b) => Number(b.result.eligible) - Number(a.result.eligible));
+    rows = jobs.map((job) => ({ job, result: assess(job, policy) })).sort((a, b) => group(a) - group(b));
   } catch (error) {
     message(error.message);
     return;
   }
-  $("#count").textContent = `${rows.filter((x) => x.result.eligible).length} rule matches / ${jobs.length} listings`;
+  $("#count").textContent = `${rows.filter((x) => x.result.eligible).length} rule matches / ${rows.filter((x) => x.result.review).length} needs review / ${jobs.length} listings`;
+  let shown = -1;
   for (const { job, result } of rows) {
+    if (group({ result }) === 1 && shown !== 1) root.append(node("h3", `${REVIEW_GROUP[0].toUpperCase() + REVIEW_GROUP.slice(1)}: these listings pass your other rules, but no annual pay was posted or it could not be read. Read each post.`, "review"));
+    shown = group({ result });
     const card = node("article", "", "job");
-    card.append(node("p", `${job.company} \xB7 ${job.location}${job.remote ? " \xB7 Remote" : ""}`), node("h3", job.title));
-    card.append(node("p", job.salaryMin ? `${job.currency} ${job.salaryMin.toLocaleString()} \u2013 ${job.salaryMax?.toLocaleString() || "undisclosed"} / year` : "Annual pay not confirmed", "pay"));
-    card.append(node("p", result.eligible ? "Matches your rules. Review the full employer requirements." : result.reasons.join(" \xB7 "), result.eligible ? "" : "reasons"));
-    card.append(node("p", `Fetched ${new Date(job.fetchedAt).toLocaleString()} \xB7 Unverified until refreshed from employer`, "small"));
+    card.append(node("p", `${job.company} \xB7 ${job.location}${job.remote ? job.provider === "hn" ? " \xB7 Remote (where it is allowed is not read)" : " \xB7 Remote" : ""}`), node("h3", job.title || "Role not stated"));
+    const pay = result.pay;
+    card.append(node("p", pay?.min ? `${pay.currency} ${pay.min.toLocaleString()} \u2013 ${pay.max?.toLocaleString() || "undisclosed"} / year${pay.source === "description" ? " (read from the description)" : ""}${pay.tier ? ` \xB7 ${pay.tier}` : ""}${pay.note ? ` \xB7 ${pay.note.replace(/no tier names your region; lowest (\w+) tier used/, "lowest $1 tier shown (choosing a region is CLI only for now)")}` : ""}` : `Annual pay not confirmed${pay?.note ? ` \xB7 ${pay.note}` : ""}`, "pay"));
+    card.append(node("p", result.eligible ? "Matches your rules. Review the full employer requirements." : result.review ? job.payUnread ? "Needs review: this post has pay figures that could not be read. Check them. Everything else matches." : "Needs review: no annual pay posted. Everything else matches." : result.reasons.join(" \xB7 "), result.eligible ? "" : "reasons"));
+    if (job.lowConfidence) card.append(node("p", "Unstructured Hacker News post: company, role and place were not read. Read the post.", "small"));
+    if (job.provider === "hn") {
+      const d = document.createElement("details");
+      d.append(node("summary", "Read the post (plain text)"), node("pre", job.description));
+      card.append(d);
+      let u = null;
+      if (live.has(job) && job.contact) try {
+        u = new URL(job.contact);
+      } catch {
+        u = null;
+      }
+      if (u && (u.protocol === "https:" || u.protocol === "http:")) {
+        const c = node("a", "First link in the post \u2197");
+        c.href = u.href;
+        c.target = "_blank";
+        c.rel = "noopener noreferrer nofollow";
+        card.append(c);
+      } else if (job.contact) card.append(node("p", `Contact in post (not a link): ${job.contact}`, "small"));
+    }
+    if (job.listedAt) {
+      const p = node("p", `Posted ${formatDate(job.listedAt)} (${Math.max(0, Math.floor((Date.now() - job.listedAt) / 864e5))} days ago) \xB7 from the employer\u2019s ${job.listedField} field${job.updatedAt ? ` \xB7 updated ${formatDate(job.updatedAt)} (${job.updatedField})` : ""}`, "small");
+      p.title = [FIELD_HELP[job.listedField], job.updatedAt && FIELD_HELP[job.updatedField]].filter(Boolean).join(" ");
+      card.append(p);
+    } else if (job.provider !== "hn") card.append(node("p", "Posting date not available (not given by the employer\u2019s API, or a relayed copy: refresh it from the employer).", "small"));
+    card.append(node("p", `${job.provider === "hn" && job.postedAt ? `Posted ${formatDate(job.postedAt)} \xB7 ` : ""}Fetched ${new Date(job.fetchedAt).toLocaleString()} \xB7 ${job.provider === "hn" ? "Unverified post by an HN user" : "Unverified until refreshed from employer"}`, "small"));
     if (!job.board.startsWith("fictional-")) {
-      const a = node("a", "Review employer listing \u2197");
+      const a = node("a", job.provider === "hn" ? "Open on Hacker News \u2197" : "Review employer listing \u2197");
       a.href = job.url;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
@@ -7764,11 +8381,13 @@ $("#import").addEventListener("change", async (event) => {
   }
 });
 $("#plan").addEventListener("click", () => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, policy, jobs: jobs.filter((j) => !j.board.startsWith("fictional-")) }, null, 2)], { type: "application/json" }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, policy, jobs: jobs.filter((j) => j.provider === "lever" && !j.board.startsWith("fictional-")) }, null, 2)], { type: "application/json" }));
   const a = document.createElement("a");
   a.href = url;
   a.download = "application-plan.json";
   a.click();
+  const skipped = jobs.filter((j) => j.provider !== "lever" && !j.board.startsWith("fictional-")).length;
+  message(skipped ? `Exported Lever listings only. ${skipped} Hacker News, Greenhouse or Ashby listings link out and are not in the plan.` : "Exported the application plan.");
   setTimeout(() => URL.revokeObjectURL(url), 1e3);
 });
 $("#export").addEventListener("click", () => {
@@ -7799,6 +8418,34 @@ $("#example").addEventListener("click", () => {
   message("Fictional example loaded. It cannot be submitted to an employer.");
 });
 render();
+$("#check").addEventListener("click", async () => {
+  const out = $("#check-result");
+  out.replaceChildren();
+  $("#check").disabled = true;
+  try {
+    const r = await checkPosting($("#check-url").value);
+    checkLines(r).forEach((t) => out.append(node("p", t, /^- |^Flags: none|^Flags:$/.test(t) ? "small" : "")));
+  } catch (error) {
+    out.append(node("p", error.message, "reasons"));
+  } finally {
+    $("#check").disabled = false;
+  }
+});
+$("#discover-hn").addEventListener("click", async () => {
+  $("#discover-hn").disabled = true;
+  message("Fetching the Hacker News thread\u2026");
+  try {
+    const r = await discoverHN($("#hn-month").value.trim(), fetch, (n, total) => message(`Reading Hacker News comments ${n}/${total}\u2026`));
+    r.jobs.forEach((j) => live.add(j));
+    jobs = [...new Map([...jobs, ...r.jobs].map((j) => [j.id, j])).values()];
+    render();
+    message(`${r.title}: ${r.jobs.length} posts, ${r.jobs.filter((j) => j.salaryMin).length} with a posted annual pay range.${r.failed ? ` ${r.failed} comments failed to load.` : ""}`);
+  } catch (error) {
+    message(error.message);
+  } finally {
+    $("#discover-hn").disabled = false;
+  }
+});
 $("#discover").addEventListener("click", async () => {
   const boards = [...new Set($("#boards").value.split(",").map((x) => x.trim()).filter(Boolean))];
   if (!boards.length || boards.length > 8) {
@@ -7830,13 +8477,13 @@ $("#share").addEventListener("click", async () => {
   $("#share").disabled = true;
   try {
     const urls = $("#relays").value.split(",").map((x) => x.trim()).filter(Boolean);
-    const selected = jobs.filter((j) => !j.board.startsWith("fictional-") && assess(j, policy).eligible).slice(0, 25);
+    const selected = jobs.filter((j) => !j.board.startsWith("fictional-") && j.provider !== "hn" && assess(j, policy).eligible).slice(0, 25);
     if (!selected.length) throw new Error("Find matching employer listings before sharing.");
     message("Refreshing public listings from employers before sharing\u2026");
     const current = [];
-    for (const board of new Set(selected.map((j) => j.board))) {
-      const live = await discover(board);
-      current.push(...live.filter((j) => selected.some((x) => x.id === j.id) && assess(j, policy).eligible));
+    for (const board of new Set(selected.map((j) => `${j.provider}:${j.board}`))) {
+      const live2 = await discover(board);
+      current.push(...live2.filter((j) => selected.some((x) => x.id === j.id) && assess(j, policy).eligible));
     }
     if (!current.length) throw new Error("No matching listings remain at the employer.");
     publicSigningKey ||= generateSecretKey();

@@ -1,7 +1,8 @@
 """Check that deployment changes only the scoped Jobs header rule."""
 import copy
 import unittest
-from jobs_csp import make_rule, DESCRIPTION
+from pathlib import Path
+from jobs_csp import jobs_policy, make_rule, DESCRIPTION
 
 
 class Rules(unittest.TestCase):
@@ -22,6 +23,13 @@ class Rules(unittest.TestCase):
         self.assertEqual(updated["Guid"], rule["Guid"])
         self.assertEqual(updated["OrderIndex"], rule["OrderIndex"])
         self.assertEqual(updated["ActionParameter2"], "new-policy")
+
+    def test_policy_hosts(self):
+        policy = jobs_policy((Path(__file__).resolve().parents[1] / "public/_headers").read_text())
+        connect = next(x for x in policy.split("; ") if x.startswith("connect-src ")).split()[1:]
+        self.assertEqual(connect, ["'self'", "https://api.lever.co", "https://boards-api.greenhouse.io",
+            "https://api.ashbyhq.com", "https://hn.algolia.com", "https://hacker-news.firebaseio.com", "wss:"])
+        self.assertIn("script-src 'self' 'wasm-unsafe-eval'", policy)
 
     def test_missing_template_stops_deployment(self):
         with self.assertRaises(RuntimeError):
