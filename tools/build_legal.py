@@ -1,17 +1,31 @@
 """Publish factual legal/safety information and consistent navigation; no tracking or consent wall.
 
-Signed hosting examples and the sandboxed generated-page preview are excluded:
+Portfolio pages (home, résumé, project write-ups, developer guides) link only to a short note about this
+site. Fairground, the other apps under /play/ and /wallet-setup/ keep the full privacy, use, reporting and
+security notices. Signed hosting examples and the sandboxed generated-page preview are excluded:
 editing a signed example would invalidate its integrity manifest.
 """
 from html import escape
 from pathlib import Path
 import hashlib
 import json
+import re
 
 ROOT = Path(__file__).resolve().parents[1] / 'public'
 NAV = '<nav class="evolve-legal-nav" aria-label="Legal and safety information"><a href="/privacy/">Privacy</a><a href="/terms/">Use &amp; support</a><a href="/report/">Report a problem</a><a href="/security/">Security limits</a></nav>'
+SITE_NAV = '<nav class="evolve-legal-nav" aria-label="Site privacy"><a href="/site-privacy/">Privacy</a></nav>'
+PORTFOLIO = ('index.html', '404.html', 'resume/', 'projects/', 'developers/', 'site-privacy/')
+APP_PAGES = ('projects/fairground/',)  # Fairground keeps its full notices wherever it appears.
+NAV_RE = re.compile(r'<nav class="evolve-legal-nav"[^>]*>.*?</nav>')
 STYLE = '<link rel="stylesheet" href="/assets/v2/legal.css">'
 PAGES = {
+'site-privacy': ('Privacy on this site', '''
+<p class="lede">This note covers the portfolio pages: the home page, résumé, project write-ups and developer guides. Send questions to <a href="mailto:anthony@evolvetech.dev?subject=Privacy%20question">anthony@evolvetech.dev</a>.</p>
+<h2>No analytics or cookies</h2><p>These pages have no analytics, ads, cookies or tracking scripts. Fonts, scripts and images all come from this site, and its Content-Security-Policy blocks anything loaded from elsewhere. If you switch between the light and dark theme, your choice is saved in your browser’s local storage and is not sent anywhere.</p>
+<h2>Hosting</h2><p>Netlify and Bunny serve the site. Like any web host, they receive your IP address, the page you asked for and your browser’s user agent, and they keep logs under their own policies.</p>
+<h2>Email</h2><p>Mail you send to anthony@evolvetech.dev goes through the Forward Email service and is stored in my private inbox on Netlify. You can ask me to delete what you sent.</p>
+<h2>Apps and demos</h2><p>The apps under <code>/play/</code>, such as Evolve Health, Evolve LLM and Fairground, keep data in your browser, and some of them contact other services. Their <a href="/legal/">privacy and use notices</a> describe each one.</p>
+<p>Updated December 5, 2026.</p>'''),
 'privacy': ('Privacy', '''
 <p class="lede">EvolveTech is Anthony Firn’s independent software project in California. This notice explains the public website and the apps hosted here. Contact <a href="mailto:anthony@evolvetech.dev?subject=Privacy%20request">anthony@evolvetech.dev</a> about privacy or your information. Do not email passwords, wallet keys, medical records or identity documents.</p>
 <h2>Visiting this site</h2><p>Netlify and Bunny provide public hosting. They receive connection information such as IP addresses, requested URLs and device/browser information when serving requests. DNS and operational monitoring use additional infrastructure, including AWS. We do not add advertising trackers or analytics to the portfolio. Hosting security and access logs can still exist. Provider retention and backups vary; we do not promise immediate deletion or a fixed retention period that has not been verified.</p>
@@ -59,6 +73,10 @@ PAGES = {
 'legal': ('Legal and safety information', '''
 <p class="lede">EvolveTech is Anthony Firn’s independent software project in California. It is not presented as an incorporated business or registered charity.</p><ul><li><a href="/privacy/">Privacy and data flows</a></li><li><a href="/terms/">Using the tools and supporting projects</a></li><li><a href="/report/">Report a privacy, security or content problem</a></li><li><a href="/security/">Security and verification limits</a></li></ul><p>These notices describe current practices and limits. They do not certify compliance, independent audit, nonprofit status, complete post-quantum protection or formal verification of every system.</p>''')}
 
+def nav_for(rel):
+    """Which footer a page gets, from its path under public/."""
+    return SITE_NAV if rel.startswith(PORTFOLIO) and not rel.startswith(APP_PAGES) else NAV
+
 def build():
     for slug, (title, body) in PAGES.items():
         out = ROOT/slug/'index.html'
@@ -71,8 +89,8 @@ def build():
         s = page.read_text()
         if '</body>' not in s or '</head>' not in s:
             continue
-        if 'class="evolve-legal-nav"' not in s:
-            s = s.replace('</body>', NAV+'\n</body>', 1)
+        nav = nav_for(rel)
+        s = NAV_RE.sub(lambda _: nav, s, count=1) if NAV_RE.search(s) else s.replace('</body>', nav+'\n</body>', 1)
         if STYLE not in s:
             s = s.replace('</head>', STYLE+'\n</head>', 1)
         page.write_text(s)
