@@ -1,12 +1,12 @@
 {
   "source": "https://github.com/anthony-firn/evolve-inbox",
-  "commit": "196ca1885ae8f288f0befcaeb7a1ec770d011ad3",
+  "commit": "8221b2f84f41f89092f4e9b4dde4705bfc05141d",
   "files_sha256": {
-    "src/inbox.mjs": "542cfd6c27a0df5bde72aed36e9388cc8d2bd171a8d14d223ad11e21c10d5641",
+    "src/inbox.mjs": "479f5ba2ac5b9da4cfab9d41ba97d17b8f31b4e2804e8c14a6d3d45df6c4ec19",
     "src/incoming.mjs": "80c145c25271abdf57c94ba11ab1814bd661f348675ba4f32725433803113f38",
     "src/mail-store.mjs": "f19207467187399bdb6a3e4d88c8e6bdbb238e39001d44f47c3597837b34e172",
     "src/security.mjs": "cbef3bb7580a6eaf9b88da4bd4bf6d2463b28dcf02d85498a9e663554b868f02",
-    "test/inbox.test.mjs": "e170eb1ddc8593eb08d7119499bcf9d2211919a1509622356a6889b5a52e6748",
+    "test/inbox.test.mjs": "c558ea404b8955fe3e4452f6baf43e2e7c6ffae85e24b5c06701ec1ac926003c",
     "test/security.test.mjs": "e56b6bca26abe8efdc360a3230a37dcf5508ad68221105516339c4133c601f86",
     "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "NOTICE": "cca9bd46cce61941216007de3dba27228578b9371338abb46776015dc486d83c"
