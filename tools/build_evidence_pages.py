@@ -1,7 +1,7 @@
 """Render two engineering case studies using the existing site template."""
 from pathlib import Path
 from build_pages import HEAD, ROOT, section
-from build_legal import NAV, STYLE
+from build_legal import SITE_NAV, STYLE
 
 REPO = 'https://github.com/anthony-firn/evolvetech.dev'
 
@@ -50,7 +50,7 @@ def main():
             text = text.replace('Built with AI coding agents, which wrote most of the code and tests.', 'The production code is private and the replay uses made-up data. AI coding tools helped write this page and the example.')
         text = text.replace('<link rel="stylesheet" href="/assets/v2/style.css">', '<link rel="stylesheet" href="/assets/v2/style.css">\n  <link rel="stylesheet" href="/assets/v2/evidence.css">')
         text = text.replace('<p><pre>', '<pre>').replace('</pre></p>', '</pre>')
-        text = text.replace('</head>', STYLE+'\n</head>', 1).replace('</body>', NAV+'\n</body>', 1)
+        text = text.replace('</head>', STYLE+'\n</head>', 1).replace('</body>', SITE_NAV+'\n</body>', 1)
         path = ROOT / 'projects' / page['slug'] / 'index.html'
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)

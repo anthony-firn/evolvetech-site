@@ -43,8 +43,8 @@ GitHub Actions holds encrypted provider credentials. Pull request checks do not 
 The Bunny storage origin is independent of Netlify. Other private apps are hosted separately.
 
 Security headers live in `public/_headers`. Bunny does not read that file, so `tools/deploy.py` mirrors it as Bunny edge
-rules: scoped CSPs through the `tools/*_csp.py` modules, and HSTS, Referrer-Policy and Cache-Control through
-`tools/header_parity.py`. The base rules created with the pull zone (site-wide nosniff, X-Frame-Options, Referrer-Policy
+rules: scoped CSPs through the `tools/*_csp.py` modules, and HSTS, Referrer-Policy, Cache-Control and the unlisted
+offer comparator's `X-Robots-Tag: noindex` through `tools/header_parity.py`. The base rules created with the pull zone (site-wide nosniff, X-Frame-Options, Referrer-Policy
 and CSP, and the `/play/*` and Fairground CSPs) are listed in `header_parity.MANUAL`; change those in the Bunny dashboard
 as well. The pull-request check `tools/test_header_parity.py` fails when a `_headers` line has neither. After each deploy,
 `python3 tools/check_delivery.py --headers` fetches one page per `_headers` block from both CDNs and fails if a security
@@ -248,7 +248,7 @@ Evolve Inbox is the standalone open-source version of this site's mail function.
 
 The live handler is pinned under `netlify/lib/evolve-inbox/`, including its upstream commit, file hashes, license and backend tests. Update it from a committed checkout with `python3 tools/sync_inbox.py --source /path/to/evolve-inbox`, then run `npm ci` and `node --test netlify/lib/evolve-inbox/test/inbox.test.mjs`. The sync command copies only an explicit allowlist of committed code, tests and license files. The function keeps the existing `mail` store and credentials, with EvolveTech branding and domain defaults. Production deployment and public-site checks run the backend tests before publishing.
 
-Add a case study to `PAGES` in `tools/build_pages.py` and run it, then update `public/sitemap.xml`. The homepage features three projects (their order is pinned by `tools/test_developer_kits.py`) and lists a few more under More projects; replace an entry rather than adding one, so the page stays focused. Case studies say they were built with AI coding agents, and the homepage's How I build section explains how.
+Add a case study to `PAGES` in `tools/build_pages.py` and run it, then update `public/sitemap.xml`. Then run `python3 tools/build_legal.py`, which adds each page's footer: portfolio pages (home, résumé, `/projects/`, `/developers/`, `/play/take-home-check/`) link only to the short `/site-privacy/` note, and everything else, Fairground included, links the full privacy, use, reporting and security notices. Rerun it after any page build or demo sync; `tools/test_legal.py` checks both kinds. The homepage features three projects (their order is pinned by `tools/test_developer_kits.py`) and lists a few more under More projects; replace an entry rather than adding one, so the page stays focused. Case studies say they were built with AI coding agents, and the homepage's How I build section explains how.
 Give the project a truthful status and link to its own repository or live service when available.
 Do not add invented projects as placeholders. Keep personal data, market-data caches and signed application packages out of this website repo.
 
@@ -348,4 +348,4 @@ unchanged model engine and browser builds. Never commit pairing links or local f
 
 The [campaign-data case study](https://www.evolvetech.dev/projects/campaign-data/) describes a dated production incident without publishing private implementation or customer records. Its [small replay](examples/campaign-freshness.py) is synthetic. The [website delivery case study](https://www.evolvetech.dev/projects/site-delivery/) links public failure records and verification checks.
 
-From a clean checkout, `python3 tools/verify_portfolio.py` checks internal links, metadata, routing and delivery regressions, and the replay using only the Python standard library. `python3 tools/check_delivery.py --live` additionally probes each CDN over HTTPS without credentials or DNS mutations. New case-study pages are rendered with `python3 tools/build_evidence_pages.py`, preserving the site's existing legal navigation. `python3 tools/record_portfolio_checks.py` records local check timings; they are not cloud deployment timings or evidence of a performance improvement.
+From a clean checkout, `python3 tools/verify_portfolio.py` checks internal links, metadata, routing and delivery regressions, and the replay using only the Python standard library. `python3 tools/check_delivery.py --live` additionally probes each CDN over HTTPS without credentials or DNS mutations. New case-study pages are rendered with `python3 tools/build_evidence_pages.py`, with the portfolio footer. `python3 tools/record_portfolio_checks.py` records local check timings; they are not cloud deployment timings or evidence of a performance improvement.

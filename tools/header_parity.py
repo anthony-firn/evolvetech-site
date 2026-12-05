@@ -16,6 +16,7 @@ MIRRORED = [
     ('/wallet-setup/*', 'Cache-Control'),
     ('/play/evolve-hosting/*', 'Cache-Control'),
     ('/play/evolve-llm/preview/*', 'Cache-Control'),
+    ('/play/offer-compare/*', 'X-Robots-Tag'),
 ]
 # Set by the base Bunny edge rules from the pull zone's setup, which deploys do not change. Changing one of
 # these _headers lines needs the same change in the Bunny dashboard; check_delivery.py --headers shows drift.

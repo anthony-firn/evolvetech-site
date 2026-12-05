@@ -50,6 +50,7 @@ class HeaderParity(unittest.TestCase):
         by_pattern = {(r['Triggers'][0]['PatternMatches'][0], r['ActionParameter1']): r['ActionParameter2'] for r in rules}
         self.assertEqual(by_pattern[('*/health.json*', 'Cache-Control')], 'no-store')
         self.assertEqual(by_pattern[('*/play/take-home-check/*', 'Referrer-Policy')], 'no-referrer')
+        self.assertEqual(by_pattern[('*/play/offer-compare/*', 'X-Robots-Tag')], 'noindex')
         existing = [{**rule, 'Guid': f'kept-{i}'} for i, rule in enumerate(rules)]
         again = list(parity_rules({'EdgeRules': [TEMPLATE, *existing]}, HEADERS))
         self.assertEqual([r['Guid'] for r in again], [r['Guid'] for r in existing])

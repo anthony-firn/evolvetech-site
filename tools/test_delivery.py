@@ -47,6 +47,9 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(sum(p.startswith('bunny /x/: referrer-policy') or p.startswith('bunny /x/: cache-control')
                              for p in problems), 2, problems)
         self.assertTrue(any('permissions-policy differs' in p for p in problems), problems)
+        noindex = header_problems('/y/', {'X-Robots-Tag': 'noindex'}, {
+            'netlify': (200, {'x-robots-tag': 'noindex'}), 'bunny': (200, {})})
+        self.assertEqual(noindex, ["bunny /y/: x-robots-tag is None; _headers sets 'noindex'"])
 
     def test_header_declared_but_missing_on_both_providers_fails(self):
         hsts = 'max-age=63072000; includeSubDomains; preload'
