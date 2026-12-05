@@ -1,6 +1,7 @@
 """Build executable developer quickstarts from the site's case-study template."""
 from pathlib import Path
 from build_pages import HEAD, section
+import shell
 
 ROOT = Path(__file__).resolve().parents[1] / 'public'
 TEMPLATE = HEAD.replace('/projects/{slug}/', '/developers/{slug}/')
@@ -9,6 +10,7 @@ TEMPLATE = HEAD.replace('/projects/{slug}/', '/developers/{slug}/')
 def page(slug, title, lede, sections, demo, demo_text, repo, script=None):
     text = TEMPLATE.format(slug=slug, title=title, description=lede, label='Developer quickstart', lede=lede,
         demo=demo, demo_text=demo_text, repo=repo, poster='og.png', media='', sections='\n'.join(sections),
+        header=shell.header(f'/developers/{slug}/'), footer=shell.FOOTER,
         status='Versioned downloads; source and executable checks linked below', license='Apache 2.0', stack='JavaScript, TypeScript declarations, executable examples')
     text = text.replace('/developers//', '/developers/')
     text = text.replace('</head>', '<link rel="stylesheet" href="/assets/v2/developers.css">\n</head>')

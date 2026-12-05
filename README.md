@@ -11,6 +11,8 @@ Demos are prebuilt static files committed under `public/play/`, so deploys never
   device setting decides), and the résumé print layout.
 - `public/assets/media/` holds demo videos (WebM + MP4), posters and the social-share image.
 - `tools/build_pages.py` generates the project case-study pages; edit it rather than the generated HTML.
+- `tools/shell.py` holds the one site header and footer. The page generators use it, `tools/build_legal.py` applies it
+  to the hand-written pages (home, `/projects/`, `/resume/`, 404), and `tools/test_shell.py` checks that they match.
 - The résumé PDF is printed from `/resume/` in Chrome with print media emulation: `python3 tools/resume_pdf.py` prints
   it and checks that PDF text extractors read it in order (static print fonts come from `tools/build_print_fonts.py`).
 - Fonts are self-hosted (OFL); see `public/assets/fonts/LICENSES.txt`.

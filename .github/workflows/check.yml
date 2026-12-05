@@ -29,6 +29,7 @@ jobs:
       - run: node --test tools/test_proof_state.mjs
       - run: python3 tools/verify_portfolio.py
       - run: python3 tools/test_legal.py
+      - run: python3 tools/test_shell.py
       - run: python3 tools/test_sync_inbox.py
       - run: node tools/test_retirement_lab.mjs
       - run: node tools/test_rent_vs_buy.mjs

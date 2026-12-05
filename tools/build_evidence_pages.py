@@ -2,6 +2,7 @@
 from pathlib import Path
 from build_pages import HEAD, ROOT, section
 from build_legal import SITE_NAV, STYLE
+import shell
 
 REPO = 'https://github.com/anthony-firn/evolvetech.dev'
 
@@ -44,7 +45,8 @@ PAGES = [
 
 def main():
     for page in PAGES:
-        text = HEAD.format(**{**page, 'sections': '\n'.join(page['sections'])})
+        text = HEAD.format(**{**page, 'sections': '\n'.join(page['sections']),
+                              'header': shell.header(f"/projects/{page['slug']}/"), 'footer': shell.FOOTER})
         if page['slug'] == 'campaign-data':
             text = text.replace('>Source on GitHub ↗<', '>Public replay source ↗<')
             text = text.replace('Built with AI coding agents, which wrote most of the code and tests.', 'The production code is private and the replay uses made-up data. AI coding tools helped write this page and the example.')

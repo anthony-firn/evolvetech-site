@@ -2,6 +2,8 @@
 import html
 from pathlib import Path
 
+import shell
+
 ROOT = Path(__file__).resolve().parents[1] / "public"
 
 HEAD = """<!doctype html>
@@ -26,16 +28,10 @@ HEAD = """<!doctype html>
   <script type="module" src="/assets/v2/main.js"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="site-header">
-    <div class="shell">
-      <a class="brand" href="/" aria-label="Anthony Firn, home"><span class="monogram" aria-hidden="true">AF</span><span><strong>Anthony Firn</strong><small>Lead Software Engineer</small></span></a>
-      <nav class="nav" aria-label="Main"><a href="/#work">Work</a><a href="/#how-i-build">How I build</a><a href="/#experience">Experience</a><a href="/resume/">Résumé</a><a class="nav-cta" href="/#contact">Contact</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></nav>
-    </div>
-  </header>
+  {header}
   <main id="main" class="shell">
     <section class="page-hero">
-      <a class="crumb" href="/#work">← All work</a>
+      <a class="crumb" href="/projects/">← All work</a>
       <p class="label">{label}</p>
       <h1>{title}</h1>
       <p class="lede">{lede}</p>
@@ -48,7 +44,7 @@ HEAD = """<!doctype html>
       <dl class="facts"><div><dt>Status</dt><dd>{status}</dd></div><div><dt>License</dt><dd>{license}</dd></div><div><dt>Built with</dt><dd>{stack}</dd></div></dl>
     </div>
   </main>
-  <footer class="site-footer"><div class="shell"><span>© 2026 Anthony Firn</span><nav aria-label="Footer"><a href="/">Home</a><a href="/resume/">Résumé</a><a href="https://github.com/anthony-firn">GitHub</a></nav></div></footer>
+  {footer}
 </body>
 </html>
 """
@@ -371,7 +367,8 @@ def main():
     for page in PAGES:
         out = ROOT / "projects" / page["slug"] / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
-        text = HEAD.format(**{**page, "sections": "\n".join(page["sections"])})
+        text = HEAD.format(**{**page, "sections": "\n".join(page["sections"]),
+                              "header": shell.header(f"/projects/{page['slug']}/"), "footer": shell.FOOTER})
         if "repo_text" in page:
             text = text.replace(">Source on GitHub ↗<", f">{page['repo_text']}<", 1)
         out.write_text(text)

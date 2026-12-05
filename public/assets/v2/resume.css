@@ -22,6 +22,8 @@
 .cv-skills dd{margin:0;color:var(--text-2)}
 .cv-edu span{display:block}
 .nowrap{white-space:nowrap}
+.cv-pdf{margin-top:18px}
+@media(max-width:640px){.resume{padding-top:162px}}
 @media(max-width:720px){.cv-contact{text-align:left}.cv-two{grid-template-columns:1fr}.cv-skills div{grid-template-columns:1fr;gap:2px}}
 
 /* Print / PDF: one clean light page set that résumé parsers read in order (python3 tools/resume_pdf.py prints and checks it).
@@ -40,7 +42,7 @@
   /* Print colours as specified: without this Chrome darkens light text (the grey dates) when backgrounds are off. */
   html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   html,body{background:#fff;color:#111;font-size:9.3pt;line-height:1.3}
-  .site-header,.skip,nav.evolve-legal-nav{display:none}
+  .site-header,.skip,nav.evolve-legal-nav,.site-footer,.cv-pdf{display:none}
   .resume{padding:0;max-width:none;width:100%}
   /* One column: name, title, then the links on one line and the location on the next. */
   .cv-head{display:block;padding-bottom:8pt}

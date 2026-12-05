@@ -136,6 +136,29 @@ def video_checks(browser, url):
     assert not errors, errors
     context.close()
 
+def nav_checks(browser, url):
+    """At phone width the site nav shows every link as a 44 px target, nothing overflows or hides under the header,
+    and keyboard focus is visible."""
+    context = browser.new_context(viewport={"width": 390, "height": 844})
+    page = context.new_page()
+    for path in ["", "projects/", "projects/campaign-data/", "resume/", "404.html"]:
+        page.goto(url + path, wait_until="networkidle")
+        for name in ["Work", "Résumé", "Contact"]:
+            link = page.locator(".site-nav").get_by_role("link", name=name, exact=True)
+            assert link.is_visible(), f"/{path}: {name} is hidden at 390 px"
+            box = link.bounding_box()
+            assert box["height"] >= 44 and 0 <= box["x"] and box["x"] + box["width"] <= 390, f"/{path}: {name} at {box}"
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"/{path}: horizontal overflow"
+        header = page.locator(".site-header").bounding_box()
+        first = page.locator("main :is(.status, .crumb, .label, h1)").first.bounding_box()
+        assert first["y"] >= header["y"] + header["height"], f"/{path}: the header covers the top of the page"
+        for _ in range(3):  # skip link, brand, Work
+            page.keyboard.press("Tab")
+        assert page.evaluate("document.activeElement.textContent") == "Work", f"/{path}: Work is not third in tab order"
+        assert page.evaluate("getComputedStyle(document.activeElement).outlineStyle") != "none", f"/{path}: focus not visible"
+    context.close()
+
+
 def checks(browser, url):
     errors = []
     context = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=2, color_scheme="dark")
@@ -307,6 +330,7 @@ def main():
         with playwright.chromium.launch(executable_path=args.executable, args=flags) as browser:
             checks(browser, url)
             video_checks(browser, url)
+            nav_checks(browser, url)
             if args.benchmark:
                 gpu = browser.new_browser_cdp_session().send("SystemInfo.getInfo")["gpu"]
                 print(json.dumps({"gpu_devices": gpu["devices"], "features": gpu["featureStatus"]}), flush=True)

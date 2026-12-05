@@ -3,13 +3,15 @@
 Portfolio pages (home, résumé, project write-ups, developer guides, the Take-home check) link only to a short
 note about this site. Fairground, the other apps under /play/ and /wallet-setup/ keep the full privacy, use, reporting and
 security notices. Signed hosting examples and the sandboxed generated-page preview are excluded:
-editing a signed example would invalidate its integrity manifest.
+editing a signed example would invalidate its integrity manifest. The same pass gives the hand-written site pages
+(home, /projects/, /resume/, 404) the shared header and footer from shell.py.
 """
 from html import escape
 from pathlib import Path
 import hashlib
 import json
 import re
+import shell
 
 ROOT = Path(__file__).resolve().parents[1] / 'public'
 NAV = '<nav class="evolve-legal-nav" aria-label="Legal and safety information"><a href="/privacy/">Privacy</a><a href="/terms/">Use &amp; support</a><a href="/report/">Report a problem</a><a href="/security/">Security limits</a></nav>'
@@ -90,6 +92,8 @@ def build():
         s = page.read_text()
         if '</body>' not in s or '</head>' not in s:
             continue
+        if rel.startswith(shell.PAGES):
+            s = shell.apply(s, rel)
         nav = nav_for(rel)
         s = NAV_RE.sub(lambda _: nav, s, count=1) if NAV_RE.search(s) else s.replace('</body>', nav+'\n</body>', 1)
         if STYLE not in s:

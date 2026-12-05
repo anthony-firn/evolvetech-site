@@ -26,15 +26,17 @@ PDF = ROOT / "public/resume/anthony-firn-resume.pdf"
 
 
 class Texts(HTMLParser):
-    """Each text node inside <main>, in document order."""
+    """Each text node inside <main>, in document order, apart from the screen-only Download PDF link."""
     def __init__(self):
-        super().__init__(); self.inside = False; self.texts = []
+        super().__init__(); self.inside = False; self.skip = False; self.texts = []
     def handle_starttag(self, tag, attrs):
         self.inside |= tag == "main"
+        self.skip |= "cv-pdf" in (dict(attrs).get("class") or "").split()
     def handle_endtag(self, tag):
         self.inside &= tag != "main"
+        self.skip &= tag != "a"
     def handle_data(self, data):
-        if self.inside and data.split(): self.texts.append(" ".join(data.split()))
+        if self.inside and not self.skip and data.split(): self.texts.append(" ".join(data.split()))
 
 
 def print_pdf():
