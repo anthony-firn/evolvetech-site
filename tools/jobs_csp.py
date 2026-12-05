@@ -25,6 +25,10 @@ def make_rule(zone, policy, slug="evolve-jobs", description=DESCRIPTION, header=
         for trigger in rule["Triggers"]:
             trigger["PatternMatches"] = [pattern.replace("/play/fairground/", scope) if scope else pattern.replace("fairground", slug)
                                          for pattern in trigger.get("PatternMatches", [])]
+        # Checked separately because a "/" scope is in every pattern: a template pattern without the literal
+        # /play/fairground/ would otherwise give the new rule the Fairground URL trigger.
+        if any("fairground" in pattern for trigger in rule["Triggers"] for pattern in trigger.get("PatternMatches", [])):
+            raise RuntimeError(f"{scope or slug} edge rule would keep the Fairground template's URL trigger")
     if not any((scope or slug) in pattern for trigger in rule["Triggers"] for pattern in trigger.get("PatternMatches", [])):
         raise RuntimeError(f"{slug} edge rule must have its own URL trigger")
     rule.update(Description=description, Enabled=True,

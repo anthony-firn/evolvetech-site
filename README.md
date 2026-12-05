@@ -41,6 +41,19 @@ Pushes to `main` run `tools/deploy.py`, uploading the same static directory to b
 GitHub Actions holds encrypted provider credentials. Pull request checks do not receive them. A failed deployment is visible in Actions; uploads to two different providers are not atomic.
 The Bunny storage origin is independent of Netlify. Other private apps are hosted separately.
 
+Security headers live in `public/_headers`. Bunny does not read that file, so `tools/deploy.py` mirrors it as Bunny edge
+rules: scoped CSPs through the `tools/*_csp.py` modules, and HSTS, Referrer-Policy and Cache-Control through
+`tools/header_parity.py`. The base rules created with the pull zone (site-wide nosniff, X-Frame-Options, Referrer-Policy
+and CSP, and the `/play/*` and Fairground CSPs) are listed in `header_parity.MANUAL`; change those in the Bunny dashboard
+as well. The pull-request check `tools/test_header_parity.py` fails when a `_headers` line has neither. After each deploy,
+`python3 tools/check_delivery.py --headers` fetches one page per `_headers` block from both CDNs and fails if a security
+header differs from `_headers` or between them, or if plain HTTP does not redirect to `https://www.`. It needs no
+credentials and can be run by hand.
+
+Bunny forces HTTPS in the pull zone; Netlify uses the `http://` rules in `public/_redirects`. Netlify runs functions and
+edge functions before redirect rules, so `/mail/`, `/api/case-law/search` and `/fairground/*` still answer plain HTTP
+there. Browsers never send it, because `.dev` is on the HSTS preload list.
+
 ### Automatic failover
 
 `tools/monitor.py --apply` runs from two independent schedulers: the hosting workflow, nominally every five minutes, and an AWS Lambda function (`monitor_function` in `hosting.json`) started every minute by EventBridge Scheduler. Both run the same code; the deploy job updates the Lambda package through `tools/deploy_monitor.py`. The monitor checks both CDN endpoints directly using the real website hostname for TLS/SNI and certificate validation, plus the homepage and an uncached health file. It never follows public DNS to accidentally check only the active provider.
@@ -199,8 +212,9 @@ runs the project's Node tests (`npm ci && npm test`), copies `web/` and adds can
 `public/_headers` gives the app a scoped CSP: `default-src 'none'`, `'wasm-unsafe-eval'`, Trusted Types
 (`require-trusted-types-for 'script'; trusted-types evolve-health`) and `connect-src 'self' https:
 http://localhost:* http://127.0.0.1:*`, because people choose their own sync nodes. `tools/deploy.py`
-mirrors it as a Bunny edge rule through `tools/health_csp.py`; change both together. The app's own
-`<meta name="referrer">` keeps `no-referrer` on both providers.
+mirrors it as a Bunny edge rule through `tools/health_csp.py`; change both together. Its
+`Referrer-Policy: no-referrer` reaches Bunny through `tools/header_parity.py`, and the page's own `<meta name="referrer">`
+sets the same policy.
 
 ## Evolve Jobs
 

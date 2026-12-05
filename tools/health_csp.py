@@ -1,8 +1,7 @@
 """Mirror Evolve Health's browser policy on the Bunny copy.
 
 The app talks to storage nodes chosen by each person (any https: origin, or a node on their own
-computer at localhost) and enforces Trusted Types. The page's own <meta name="referrer"> keeps
-no-referrer on both providers.
+computer at localhost) and enforces Trusted Types. header_parity.py mirrors its Referrer-Policy.
 """
 from jobs_csp import make_rule
 
