@@ -1,7 +1,8 @@
 """Make the static font files the résumé prints with (public/assets/fonts/print/).
 
 Chrome embeds variable fonts in a PDF as Type 3 fonts, one drawn glyph at a time, which text extractors read
-unreliably. Static instances of the same fonts embed as TrueType (CID) fonts. Requires fontTools and brotli.
+unreliably. Static instances of the same fonts embed as TrueType (CID) fonts. Built with fontTools 4.57.0
+and brotli 1.2.0; other versions may write different bytes.
 """
 from pathlib import Path
 from fontTools.ttLib import TTFont

@@ -46,11 +46,11 @@ def print_pdf():
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch()
-            page = browser.new_page()
+            page = browser.new_page(color_scheme="light")  # the site's light palette, as published
             page.emulate_media(media="print")
             page.goto(f"http://127.0.0.1:{server.server_port}/resume/", wait_until="networkidle")
             page.evaluate("Promise.all([...document.fonts].map(f => f.load())).then(() => document.fonts.ready)")
-            page.pdf(path=str(PDF), prefer_css_page_size=True, tagged=True)
+            page.pdf(path=str(PDF), prefer_css_page_size=True, print_background=True, tagged=True)
             browser.close()
     finally:
         server.shutdown(); server.server_close()
