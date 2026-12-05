@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/anthony-firn/de221.git",
-  "commit": "ce2a183ea07b4e89b209ba071fd2d364d83ed1cc",
+  "commit": "15b2ecc0c06c85c2dfbb2c76dbd032998aab7567",
   "site_overlay": {
     "tool": "tools/build_legal.py",
     "purpose": "Privacy, use, reporting and security navigation"
