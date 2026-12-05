@@ -3,6 +3,9 @@
 Anthony Firn's portfolio and the home of EvolveTech, his open-source studio. Each project page links to its own public
 repository; live demos are under `/play/`.
 
+Public source mirror: [github.com/anthony-firn/evolvetech-site](https://github.com/anthony-firn/evolvetech-site) (`main` only,
+synced after merges). The deploying repository, not the mirror, runs the workflows described below.
+
 The site itself is buildless HTML, CSS and a little JavaScript: no framework, runtime backend, analytics or external fonts.
 Demos are prebuilt static files committed under `public/play/`, so deploys never depend on a project build.
 
