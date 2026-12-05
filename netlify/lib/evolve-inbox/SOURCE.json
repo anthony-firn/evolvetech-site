@@ -15,6 +15,13 @@
     "purpose": "Link the live inbox login to the site privacy notice",
     "files": [
       "src/inbox.mjs"
+    ],
+    "edits": [
+      {
+        "file": "src/inbox.mjs",
+        "after": "const form = el('form', { className: 'login' }",
+        "insert": "  form.append(el('a', { href: '/privacy/', textContent: 'Privacy and contact information' }));"
+      }
     ]
   }
 }

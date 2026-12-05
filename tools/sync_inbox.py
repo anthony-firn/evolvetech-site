@@ -2,6 +2,7 @@
 
 Only the explicit source/test/license allowlist is copied; local settings and mail
 are never included. The static fictional demo is built separately by build_demos.py.
+Site-specific edits listed under site_overlay.edits in SOURCE.json are re-applied after copying.
 """
 import argparse
 import hashlib
@@ -16,23 +17,35 @@ FILES = (
 )
 
 
+def apply_edit(content, edit):
+    """Insert edit["insert"] after the one upstream line containing edit["after"]; stop if that line moved."""
+    lines = content.decode().splitlines(keepends=True)
+    hits = [i for i, line in enumerate(lines) if edit["after"] in line]
+    if len(hits) != 1:
+        raise SystemExit(f"Site overlay for {edit['file']}: anchor found {len(hits)} times; update SOURCE.json")
+    lines.insert(hits[0] + 1, edit["insert"] + "\n")
+    return "".join(lines).encode()
+
+
 def sync(source):
     source = source.resolve()
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=source,
                             check=True, capture_output=True, text=True).stdout.strip()
     target = ROOT / "netlify/lib/evolve-inbox"
+    manifest = target / "SOURCE.json"
+    overlay = json.loads(manifest.read_text()).get("site_overlay") if manifest.exists() else None
+    contents = {name: subprocess.run(["git", "show", f"{commit}:{name}"], cwd=source,
+                                     check=True, capture_output=True).stdout for name in FILES}
+    for edit in (overlay or {}).get("edits", []):
+        contents[edit["file"]] = apply_edit(contents[edit["file"]], edit)
     hashes = {}
-    for name in FILES:
-        content = subprocess.run(["git", "show", f"{commit}:{name}"], cwd=source,
-                                 check=True, capture_output=True).stdout
+    for name, content in contents.items():
         output = target / name
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_bytes(content)
         hashes[name] = hashlib.sha256(content).hexdigest()
-    (target / "SOURCE.json").write_text(json.dumps({
-        "source": "https://github.com/anthony-firn/evolve-inbox",
-        "commit": commit, "files_sha256": hashes,
-    }, indent=2) + "\n")
+    record = {"source": "https://github.com/anthony-firn/evolve-inbox", "commit": commit, "files_sha256": hashes}
+    manifest.write_text(json.dumps(record | ({"site_overlay": overlay} if overlay else {}), indent=2) + "\n")
     print(f"Live inbox: synced {len(FILES)} committed files from {commit[:12]}")
 
 
