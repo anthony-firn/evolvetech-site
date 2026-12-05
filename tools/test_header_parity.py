@@ -4,6 +4,7 @@ from pathlib import Path
 import unittest
 from deploy import BUNNY_RULES
 from header_parity import MANUAL, MIRRORED, declared, parity_rules, parse_headers
+from jobs_csp import make_rule
 
 HEADERS = (Path(__file__).resolve().parents[1] / 'public/_headers').read_text()
 TEMPLATE = {'Guid': 'fairground', 'ActionType': 5, 'ActionParameter1': 'Content-Security-Policy',
@@ -53,6 +54,17 @@ class HeaderParity(unittest.TestCase):
         again = list(parity_rules({'EdgeRules': [TEMPLATE, *existing]}, HEADERS))
         self.assertEqual([r['Guid'] for r in again], [r['Guid'] for r in existing])
         self.assertEqual([r['OrderIndex'] for r in again], [r['OrderIndex'] for r in existing])
+
+    def test_template_without_the_fairground_path_cannot_leak_its_trigger(self):
+        template = copy.deepcopy(TEMPLATE)
+        template['Triggers'][0]['PatternMatches'] = ['*/play/fairground*']
+        with self.assertRaises(RuntimeError):  # "/" is in every pattern, so only the new guard catches this one.
+            make_rule({'EdgeRules': [template]}, 'max-age=1', scope='/', header='Strict-Transport-Security',
+                      description='Mirror _headers Strict-Transport-Security for /*')
+        with self.assertRaises(RuntimeError):
+            parity_rules({'EdgeRules': [template]}, HEADERS)
+        rules = parity_rules({'EdgeRules': [copy.deepcopy(TEMPLATE)]}, HEADERS)
+        self.assertFalse(any('fairground' in p for r in rules for t in r['Triggers'] for p in t['PatternMatches']))
 
     def test_most_specific_block_wins_like_netlify(self):
         blocks = parse_headers(HEADERS)

@@ -26,6 +26,7 @@ HEADER_PATHS = ['/', '/health.json', '/play/symmetry-forge/', '/play/fairground/
 SECURITY = ['content-security-policy', 'strict-transport-security', 'referrer-policy', 'x-content-type-options',
             'x-frame-options', 'permissions-policy']
 PROVIDERS = ['netlify_target', 'bunny_target']
+NETWORK_ERRORS = (OSError, http.client.HTTPException)  # OSError includes ssl.SSLError and timeouts.
 
 
 def check_response(path, status, body, content_type=None):
@@ -89,16 +90,32 @@ def live_header_problems():
     for path in HEADER_PATHS:
         responses = {}
         for name in PROVIDERS:
-            status, _, headers = fetch(C[name], path, include_headers=True)
-            responses[name] = (status, headers)
-        problems += header_problems(path, declared(blocks, path), responses)
+            try:
+                status, _, headers = fetch(C[name], path, include_headers=True)
+                responses[name] = (status, headers)
+            except NETWORK_ERRORS as error:
+                problems.append(f'{name} {path}: {type(error).__name__}: {error}')
+        if len(responses) == len(PROVIDERS):
+            problems += header_problems(path, declared(blocks, path), responses)
     for name in PROVIDERS:
         for host in [C['hostname'], C['hostname'].removeprefix('www.')]:
             for path in ['/', '/resume/?from=http']:
-                location = https_location(C[name], host, path)
+                try:
+                    location = https_location(C[name], host, path)
+                except NETWORK_ERRORS as error:
+                    location = f'{type(error).__name__}: {error}'
                 if location != f'https://{C["hostname"]}{path}':
                     problems.append(f'{name} http://{host}{path}: {location}')
     return problems
+
+
+def checked_headers(attempts=3, wait=20):
+    """Live header and HTTPS problems, retried: edge-rule changes and the network can take a moment to settle."""
+    for attempt in range(attempts):
+        problems = live_header_problems()
+        if not problems or attempt == attempts - 1:
+            return problems
+        time.sleep(wait)
 
 
 def main():
@@ -115,11 +132,7 @@ def main():
                 check_response(path, status, body, headers.get('content-type', ''))
             print(f'{name}: HTTPS hostname, homepage, health and module MIME passed.')
     if args.headers:
-        for attempt in range(3):  # Edge-rule changes can take a little while to reach every Bunny server.
-            problems = live_header_problems()
-            if not problems or attempt == 2:
-                break
-            time.sleep(20)
+        problems = checked_headers()
         if problems:
             raise SystemExit('Security header or HTTPS drift:\n' + '\n'.join(problems))
         print(f'Both CDNs: security headers on {len(HEADER_PATHS)} paths match _headers and each other; '

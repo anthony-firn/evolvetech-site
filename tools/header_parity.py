@@ -50,8 +50,10 @@ def declared(blocks, url_path):
 
 
 def parity_rules(zone, headers):
+    """Builds every rule before returning any, so a bad template or _headers stops the deploy before a write."""
     values = dict(parse_headers(headers))
     working = copy.deepcopy(zone)
+    rules = []
     for path, header in MIRRORED:
         value = values.get(path, {}).get(header)
         if not value:
@@ -59,6 +61,7 @@ def parity_rules(zone, headers):
         scope = '/' if path == '/*' else path.rstrip('*')
         rule = make_rule(working, value, scope=scope, header=header,
                          description=f'Mirror _headers {header} for {path}')
-        yield rule
+        rules.append(rule)
         if 'Guid' not in rule:
             working.setdefault('EdgeRules', []).append(rule)
+    return rules

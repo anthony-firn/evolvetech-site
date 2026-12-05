@@ -1,8 +1,9 @@
 """Regressions for two observed delivery failures, without contacting providers."""
 import unittest
 from fnmatch import fnmatchcase
-from check_delivery import HEADER_PATHS, ROOT, check_local, check_response, header_problems
-from header_parity import parse_headers
+import check_delivery
+from check_delivery import HEADER_PATHS, ROOT, check_local, check_response, header_problems, https_location
+from header_parity import declared, parse_headers
 from monitor import healthy
 from unittest.mock import patch
 
@@ -51,6 +52,47 @@ class DeliveryTests(unittest.TestCase):
         hsts = 'max-age=63072000; includeSubDomains; preload'
         problems = header_problems('/', {'Strict-Transport-Security': hsts}, {'netlify': (200, {}), 'bunny': (404, {})})
         self.assertEqual(len(problems), 3, problems)
+
+    def test_transient_network_error_is_retried_not_raised(self):
+        blocks = parse_headers((ROOT / 'public/_headers').read_text())
+        calls = []
+
+        def fetch(target, path, include_headers):
+            calls.append(path)
+            if len(calls) == 1:
+                raise ConnectionResetError('reset by peer')
+            return 200, '', {k.lower(): v for k, v in declared(blocks, path).items()}
+
+        final = lambda target, host, path: f'https://www.evolvetech.dev{path}'
+        with patch('check_delivery.fetch', fetch), patch('check_delivery.https_location', final), \
+                patch('check_delivery.time.sleep') as sleep:
+            self.assertEqual(check_delivery.checked_headers(), [])
+        sleep.assert_called_once()
+
+    def test_https_location_follows_plain_http_hops_only(self):
+        def connection(script):
+            class Fake:
+                def __init__(self, target, port, timeout):
+                    self.port = port
+                def request(self, method, path, headers):
+                    self.status, self.location = script[(headers['Host'], path)]
+                def getresponse(self):
+                    return self
+                def getheader(self, name, default=''):
+                    return self.location or default
+                def close(self):
+                    pass
+            return Fake
+        apex = {('evolvetech.dev', '/a?b=1'): (301, 'http://www.evolvetech.dev/a?b=1'),
+                ('www.evolvetech.dev', '/a?b=1'): (301, 'https://www.evolvetech.dev/a?b=1')}
+        cases = [(apex, 'https://www.evolvetech.dev/a?b=1'),
+                 ({('evolvetech.dev', '/a?b=1'): (200, None)}, 'answered HTTP 200'),
+                 ({('evolvetech.dev', '/a?b=1'): (302, 'https://www.evolvetech.dev/a?b=1')}, 'answered HTTP 302'),
+                 ({('evolvetech.dev', '/a?b=1'): (301, 'ftp://elsewhere/')}, "redirected to 'ftp://elsewhere/'"),
+                 ({('evolvetech.dev', '/a?b=1'): (301, 'http://evolvetech.dev/a?b=1')}, 'too many plain-HTTP redirects')]
+        for script, expected in cases:
+            with patch('check_delivery.http.client.HTTPConnection', connection(script)):
+                self.assertIn(expected, https_location('cdn.invalid', 'evolvetech.dev', '/a?b=1'))
 
 
 if __name__ == '__main__':
