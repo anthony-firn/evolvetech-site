@@ -1,7 +1,7 @@
 {
   "source": "https://github.com/anthony-firn/emergence.git",
-  "commit": "4f68f861e6cb6a50bb967918c281fb53e7cd5777",
-  "wasm_sha256": "336592767163f8796bce9d1ed0d9431f94a5985c36526f4bca060ce3ce3d16c9",
+  "commit": "ebf5e7ecb2c4dc879443646728184719e4f63d29",
+  "wasm_sha256": "db2e66ea35841918984f411a271f08e695968efcdb0e554f5379661da819ead5",
   "site_overlay": {
     "tool": "tools/build_legal.py",
     "purpose": "Privacy, use, reporting and security navigation"
