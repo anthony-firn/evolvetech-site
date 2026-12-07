@@ -33,5 +33,5 @@ jobs:
       - run: python3 tools/test_sync_inbox.py
       - run: node tools/test_retirement_lab.mjs
       - run: node tools/test_rent_vs_buy.mjs
-      - run: node --test tools/test_take_home_check.mjs
+      - run: python3 tools/test_sync_take_home_check.py
       - run: node tools/test_offer_compare.mjs

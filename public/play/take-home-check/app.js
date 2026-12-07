@@ -1,5 +1,6 @@
-// Take-home check page. Repo content is untrusted: it only ever reaches the page through textContent.
-import { LIMITS, RULES, SOURCES, clean, coverageOf, isTextPath, isVendor, limitText, nodeModulesDirs, parseGithubUrl, pickFiles, report, resolveRef, scanFiles, scriptTargets, scriptsPointInto, vendorCandidates, verdict } from "./rules.mjs";
+// take-home-check web page. Repo content is untrusted: it only ever reaches the page through textContent.
+import { LIMITS, RULES, SOURCES, classify, clean, coverageOf, limitText, parseGithubUrl, pickFiles, report, resolveRef, runTargets, scanFiles, scriptTargets, unsampled, vendorCandidates, verdict } from "./rules.mjs";
+import { collect } from "./collect.mjs";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -19,6 +20,7 @@ function show(findings, cov, note) {
   $("results").hidden = false;
   const box = $("verdict"); box.replaceChildren(el("strong", { text: v.headline }), el("span", { text: v.body }));
   if (note) box.append(el("p", { class: "scanned", text: note }));
+  if (v.incomplete) box.append(el("p", { class: "incomplete", text: v.incomplete }));
   box.dataset.level = v.level;
   const out = $("findings"); out.replaceChildren();
   for (const { rule, list, severity } of report(findings)) {
@@ -37,9 +39,9 @@ function show(findings, cov, note) {
     d.append(docs); out.append(d);
   }
   const sk = $("skipped"); sk.replaceChildren();
-  for (const [title, list] of [["Cut short (only the start was read)", cov.truncated], ["Not read", cov.skipped]]) {
+  for (const [title, list] of [["Cut short (only the start was read)", cov.truncated], ["Not read", cov.skipped.filter((s) => !s.deliberate)], ["Skipped on purpose", cov.skipped.filter((s) => s.deliberate)]]) {
     if (!list.length) continue;
-    sk.append(el("h3", { text: `${title} (${list.length})` }));
+    sk.append(el("h3", { text: `${title} (${list.reduce((n, s) => n + (s.count ?? 1), 0)})` })); // an entry for a group counts its files
     const ul = el("ul"); for (const s of list.slice(0, 60)) ul.append(el("li", { text: `${clean(s.path)}: ${s.reason}` }));
     if (list.length > 60) ul.append(el("li", { text: `and ${list.length - 60} more` }));
     sk.append(ul);
@@ -47,11 +49,11 @@ function show(findings, cov, note) {
   $("results").scrollIntoView({ block: "start" });
 }
 
-// ---- GitHub path
+// ---- GitHub path: the browser reads the file list and the setup, config and entry files through the GitHub API.
 function limitMessage(res) {
   const reset = Number(res.headers.get("x-ratelimit-reset"));
   const when = reset ? ` It resets around ${new Date(reset * 1000).toLocaleTimeString()}.` : "";
-  return `GitHub stopped the scan: the anonymous limit of 60 requests an hour for your network is used up.${when} Clone the repo and use the folder option instead, which has no limit.`;
+  return `GitHub stopped the scan: the anonymous limit of 60 requests an hour for your network is used up.${when} Clone the repo and use the folder option instead, or the command line, which downloads one archive.`;
 }
 async function api(url, missing) {
   const res = await fetch(url, { headers: { Accept: "application/vnd.github+json" }, referrerPolicy: "no-referrer" });
@@ -108,23 +110,34 @@ async function scanGithub(input) {
   };
   const wanted = [...plan.fetch];
   await batch(plan.fetch);
-  // Files that package.json scripts, main and bin point to.
-  const extra = [];
-  for (const [path, text] of texts) {
-    if (/(^|\/)package\.json$/.test(path)) for (const t of scriptTargets(text, path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "")) if (sizes.has(t) && !texts.has(t) && !extra.includes(t)) extra.push(t);
+  // Files that package.json scripts, main and bin point to (any name: node server, ./bin/www, "main": "lib/index", --require),
+  // and files that require() loads under a name Node doesn't know (require("./fonts.dat")): Node runs those as JavaScript.
+  // Then the files those name in turn (a pm2 file's apps, a file a target loads): up to LIMITS.maxTargetRounds rounds, in
+  // one budget; a file still named after that is listed as not read.
+  const tried = new Set(); let budget = LIMITS.githubTargetFiles; // fetched, or listed as skipped
+  for (let round = 0; ; round++) {
+    const extra = [], named = []; // named: only by a command that isn't node or a shell, fetched if the budget allows, never listed
+    const add = (list, t) => { if (sizes.has(t) && !texts.has(t) && !tried.has(t) && !extra.includes(t) && !named.includes(t)) list.push(t); };
+    if (!round) for (const [path, text] of texts) if (/(^|\/)package\.json$/.test(path)) for (const t of scriptTargets(text, path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "")) add(extra, t);
+    for (const [t, why] of runTargets([...texts].map(([path, text]) => ({ path, text })), sizes.keys())) add(why === "package.json names" ? named : extra, t);
+    if (round === LIMITS.maxTargetRounds) { for (const t of extra) skipped.push({ path: t, reason: `more than ${LIMITS.maxTargetRounds} steps from package.json, not read` }); break; }
+    const targets = [];
+    for (const t of named) if (extra.length + targets.length < budget && sizes.get(t) <= LIMITS.githubFileBytes) targets.push(t);
+    for (const t of extra) {
+      tried.add(t);
+      if (sizes.get(t) > LIMITS.githubFileBytes) skipped.push({ path: t, reason: `too large to read (${Math.round(sizes.get(t) / 1000)} KB, limit ${Math.round(LIMITS.githubFileBytes / 1000)} KB)` });
+      else if (targets.length >= budget) skipped.push({ path: t, reason: `file budget reached (${LIMITS.githubTargetFiles} script targets)` });
+      else targets.push(t);
+    }
+    if (!targets.length) break;
+    for (const t of targets) tried.add(t);
+    budget -= targets.length; wanted.push(...targets); await batch(targets);
   }
-  const targets = [];
-  for (const t of extra) {
-    if (sizes.get(t) > LIMITS.githubFileBytes) skipped.push({ path: t, reason: `too large to read (${Math.round(sizes.get(t) / 1000)} KB, limit ${Math.round(LIMITS.githubFileBytes / 1000)} KB)` });
-    else if (targets.length >= LIMITS.githubTargetFiles) skipped.push({ path: t, reason: `file budget reached (${LIMITS.githubTargetFiles} script targets)` });
-    else targets.push(t);
-  }
-  wanted.push(...targets);
-  if (targets.length) await batch(targets);
   // Committed node_modules that the project loads, up to three levels.
   const allPaths = entries.map((e) => e.path); const vendorRead = new Set();
   let round = [...texts].map(([path, text]) => ({ path, text }));
-  for (let depth = 0; depth < 3 && round.length && vendorRead.size < LIMITS.githubVendorFiles; depth++) {
+  for (let depth = 0; round.length && vendorRead.size < LIMITS.githubVendorFiles; depth++) {
+    if (depth === 3) { for (const p of vendorCandidates(round, allPaths, new Set([...texts.keys(), ...vendorRead]))) skipped.push({ path: p, reason: "committed node_modules code the project loads more than 3 levels deep, not read" }); break; }
     const cands = vendorCandidates(round, allPaths, new Set([...texts.keys(), ...vendorRead]), LIMITS.githubVendorFiles - vendorRead.size)
       .filter((p) => (sizes.get(p) || 0) <= LIMITS.githubFileBytes);
     if (!cands.length) break;
@@ -134,16 +147,23 @@ async function scanGithub(input) {
   }
   if (rawStopped) {
     for (const p of wanted) if (!texts.has(p) && !failed.has(p)) skipped.push({ path: p, reason: "raw.githubusercontent.com rate limit reached before this file was read" });
-    skipped.push({ path: "(remaining files)", reason: "raw.githubusercontent.com rate limit reached; scan is incomplete" });
+    skipped.push({ path: "(remaining files)", count: 0, reason: "raw.githubusercontent.com rate limit reached; scan is incomplete" }); // counted under "(the other files)"
   }
-  const files = [...texts].map(([path, text]) => ({ path, text, size: text.length, ...(vendorRead.has(path) ? { vendor: true } : {}) }));
-  for (const b of plan.binaries) files.push({ path: b.path, size: b.size });
-  for (const p of plan.symlinks) { files.push({ path: p, symlink: "" }); skipped.push({ path: p, reason: "symbolic link; its target was not followed" }); }
+  const files = [...texts].map(([path, text]) => ({ path, text, size: text.length, ...(vendorRead.has(path) ? { vendor: true } : {}), ...(plan.gitmeta.has(path) ? { gitmeta: true } : {}) }));
+  const runs = runTargets(files, sizes.keys()); // read as scripts, as the shared reader does
+  for (const g of runs.gaps) skipped.push({ path: g.path, reason: `its scripts were not read in full: ${g.reason}` });
+  for (const f of files) if (runs.has(f.path) && runs.get(f.path) !== "package.json names" && !["script", "config", "shell"].includes(classify(f.path))) f.runs = runs.get(f.path);
+  for (const b of plan.binaries) if (!texts.has(b.path)) files.push({ path: b.path, size: b.size });
+  for (const o of plan.oversized) files.push({ path: o.path, size: o.size, oversized: true });
+  for (const p of plan.symlinks) { files.push({ path: p, symlink: "", ...(plan.gitmeta.has(p) ? { gitmeta: true } : {}) }); skipped.push({ path: p, reason: "symbolic link; its target was not followed" }); }
   for (const { dir, count } of plan.vendorDirs) {
     const n = [...texts.keys()].filter((p) => p.startsWith(dir + "/")).length;
     files.push({ path: dir, vendorDir: { count, read: n, committed: true } });
-    if (count - n > 0) skipped.push({ path: dir, reason: `committed node_modules: ${count - n} of ${count} files not read` });
+    if (count - n > 0) skipped.push({ path: dir, reason: `committed node_modules: ${count - n} of ${count} files not read (only code the project loads is read: up to ${LIMITS.githubVendorFiles} files, 6 a package, 3 levels deep)` });
   }
+  // Every other file in the tree: the page reads a sample, so the scan is Incomplete and says how much was left.
+  const rest = unsampled(entries.map((e) => e.path), texts, new Set([...skipped.map((s) => s.path), ...plan.symlinks]));
+  if (rest) skipped.push(rest);
   const cov = coverageOf({ read: texts.size, total: plan.total, skipped, truncated, mode: "github" });
   const findings = scanFiles(files);
   const sub = subpath ? ` Your link points at the folder ${clean(subpath)}. Scanning one folder is not supported, so the whole repository was scanned.` : "";
@@ -151,51 +171,22 @@ async function scanGithub(input) {
   show(findings, cov, `Scanned ${clean(owner)}/${clean(repo)} at ${clean(ref)} (commit ${sha.slice(0, 7)}). Read ${cov.read} of ${cov.total} files (setup, config and entry files).${sub}`);
 }
 
-// ---- Local folder path
+// ---- Local folder path: the same reader the command line uses, fed from the browser's file list.
 async function scanFolder(list) {
   const all = Array.from(list);
   if (!all.length) return;
-  const files = []; const skipped = []; const vendor = new Map();
-  let total = 0, read = 0, n = 0;
+  let n = 0;
   const relOf = (f) => { const parts = (f.webkitRelativePath || f.name).split("/"); parts.shift(); return parts.join("/") || f.name; };
-  const entries = [];
-  for (const f of all) {
-    const path = relOf(f);
-    if (inDirPath(path, ".git")) continue;
-    total++;
-    if (isVendor(path)) vendor.set(path, f); else entries.push([path, f]);
-  }
-  for (const [path, f] of entries.slice(0, LIMITS.maxFolderFiles)) {
-    say(`Reading files… ${++n} of ${entries.length}`);
-    const head = [...new Uint8Array(await f.slice(0, 8).arrayBuffer())];
-    if (!isTextPath(path)) { files.push({ path, size: f.size, head }); read++; continue; }
-    if (f.size > LIMITS.maxTextBytes) { skipped.push({ path, reason: `too large to read (${Math.round(f.size / 1000)} KB, limit ${Math.round(LIMITS.maxTextBytes / 1000)} KB)` }); files.push({ path, size: f.size, head }); continue; }
-    files.push({ path, size: f.size, head, text: await f.text() }); read++;
-  }
-  if (entries.length > LIMITS.maxFolderFiles) skipped.push({ path: "(rest of the folder)", reason: `more than ${LIMITS.maxFolderFiles.toLocaleString("en-US")} files; the rest were not read` });
-  // Committed node_modules that the project loads, up to three levels.
-  const vendorPaths = [...vendor.keys()]; const have = new Set();
-  let round = files.filter((f) => f.text !== undefined);
-  for (let depth = 0; depth < 3 && round.length; depth++) {
-    const next = [];
-    for (const p of vendorCandidates(round, vendorPaths, have)) {
-      have.add(p); const f = vendor.get(p);
-      if (f.size > LIMITS.maxTextBytes) { skipped.push({ path: p, reason: "too large to read" }); continue; }
-      const file = { path: p, vendor: true, text: await f.text(), size: f.size }; files.push(file); next.push(file); read++;
-    }
-    round = next;
-  }
-  for (const { dir, count } of nodeModulesDirs(vendorPaths)) {
-    const m = [...have].filter((p) => p.startsWith(dir + "/")).length;
-    files.push({ path: dir, vendorDir: { count, read: m, committed: false, scripted: scriptsPointInto(files, dir) } });
-    if (count - m > 0) skipped.push({ path: dir, reason: `node_modules: ${count - m} of ${count} files not read` });
-  }
-  const cov = coverageOf({ read, total, skipped, truncated: [], mode: "folder" });
-  const findings = scanFiles(files);
+  const entries = all.map((f) => ({
+    path: relOf(f), type: "file", size: f.size,
+    head: async (k) => { say(`Reading files… ${++n} of ${all.length}`); return new Uint8Array(await f.slice(0, k).arrayBuffer()); },
+    text: () => f.text(),
+  }));
+  const got = await collect(entries, { mode: "folder", committed: false });
+  const findings = scanFiles(got.files);
   say("Done. Everything was read on this device. Nothing was uploaded.");
-  show(findings, cov, `Read ${read} of ${total} files in the folder you chose.`);
+  show(findings, got.coverage, `Read ${got.read} of ${got.total} files in the folder you chose${got.byHead ? ` (${got.byHead} only by their first bytes)` : ""}.`);
 }
-const inDirPath = (p, d) => p === d || p.startsWith(d + "/") || p.includes("/" + d + "/");
 
 async function guarded(job, button) {
   if (button) button.disabled = true;

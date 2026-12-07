@@ -1,44 +1,81 @@
-// Take-home check: one rules module shared by the web page and the Node CLI (tools/take-home-check.mjs).
-// Pure functions, no I/O, no dependencies. Everything here treats repo content as untrusted text:
-// it is only ever matched against patterns, never executed, and findings carry plain-text snippets.
+// take-home-check rules: the scanner core shared by the command line, the GitHub Action and the web page.
+// Pure functions, no I/O, no dependencies, safe to load in a browser. Repo content is untrusted text: it is only
+// ever matched against patterns, never executed, and every finding carries plain-text, control-free snippets.
 
 export const SOURCES = [
-  { id: "ms", title: "Microsoft Defender, Contagious Interview: malware delivered through fake developer job interviews (11 Mar 2026)", url: "https://www.microsoft.com/en-us/security/blog/2026/03/11/contagious-interview-malware-delivered-through-fake-developer-job-interviews/" },
-  { id: "trend", title: "TrendAI Research, Void Dokkaebi uses fake job interview lure to spread malware via code repositories (21 Apr 2026)", url: "https://www.trendmicro.com/en/research/26/d/void-dokkaebi-uses-fake-job-interview-lure-to-spread-malware-via-code-repositories.html" },
+  { id: "ms", title: "Microsoft Defender Experts, Contagious Interview: malware delivered through fake developer job interviews (11 Mar 2026)", url: "https://www.microsoft.com/en-us/security/blog/2026/03/11/contagious-interview-malware-delivered-through-fake-developer-job-interviews/" },
+  { id: "trend", title: "Trend Micro Research, Void Dokkaebi uses fake job interview lure to spread malware via code repositories (21 Apr 2026)", url: "https://www.trendmicro.com/en/research/26/d/void-dokkaebi-uses-fake-job-interview-lure-to-spread-malware-via-code-repositories.html" },
   { id: "elastic", title: "Elastic Security Labs, New North Korean campaign uses fake coding interviews to steal developer credentials (18 Jul 2026)", url: "https://www.elastic.co/security-labs/contagious-interview-malware-svg-steganography" },
   { id: "socket", title: "Socket, Inside the GitHub infrastructure powering North Korea's Contagious Interview npm attacks", url: "https://socket.dev/blog/north-korea-contagious-interview-npm-attacks" },
-  { id: "hn", title: "The Hacker News, North Korean hackers abuse VS Code auto-run tasks (StoatWaffle, Mar 2026)", url: "https://thehackernews.com/2026/03/north-korean-hackers-abuse-vs-code-auto.html" },
+  { id: "ntt", title: "NTT Security Japan, StoatWaffle, malware used by WaterPlum (17 Mar 2026)", url: "https://jp.security.ntt/insights_resources/tech_blog/stoatwaffle_malware_en/" },
+  { id: "seal", title: "Security Alliance (SEAL), VS Code tasks abuse by Contagious Interview (DPRK) (13 Jan 2026)", url: "https://radar.securityalliance.org/vs-code-tasks-abuse-by-contagious-interview-dprk/" },
+  { id: "osm-font", title: "OpenSourceMalware, DPRK Contagious Interview \"Fake Font\" abuses VS Code tasks (28 Jan 2026)", url: "https://opensourcemalware.com/blog/dprk-contagious-interview-campaign-fake-font-uses-malicious-vs-code-fonts" },
+  { id: "eset", title: "ESET Research, DeceptiveDevelopment targets freelance developers (20 Feb 2025)", url: "https://www.welivesecurity.com/en/eset-research/deceptivedevelopment-targets-freelance-developers/" },
+  { id: "unit42-2023", title: "Palo Alto Networks Unit 42, Hacking employers and seeking employment: two job-related campaigns bear hallmarks of North Korean threat actors (21 Nov 2023)", url: "https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/" },
+  { id: "unit42-2024", title: "Palo Alto Networks Unit 42, Contagious Interview: DPRK threat actors lure tech industry job seekers to install new variants of BeaverTail and InvisibleFerret (9 Oct 2024)", url: "https://unit42.paloaltonetworks.com/north-korean-threat-actors-lure-tech-job-seekers-as-fake-recruiters/" },
+  { id: "socket-npm", title: "Socket, North Korean APT Lazarus targets developers with malicious npm package (29 Jan 2025)", url: "https://socket.dev/blog/north-korean-apt-lazarus-targets-developers-with-malicious-npm-package" },
+  { id: "nviso", title: "NVISO Labs, Contagious Interview actors now utilize JSON storage services for malware delivery (13 Nov 2025)", url: "https://blog.nviso.eu/2025/11/13/contagious-interview-actors-now-utilize-json-storage-services-for-malware-delivery/" },
+  { id: "gtig", title: "Google Threat Intelligence Group, DPRK adopts EtherHiding: nation-state malware hiding on blockchains (16 Oct 2025)", url: "https://cloud.google.com/blog/topics/threat-intelligence/dprk-adopts-etherhiding" },
+  { id: "sekoia", title: "Sekoia TDR, From Contagious to ClickFake Interview: Lazarus leveraging the ClickFix tactic (31 Mar 2025)", url: "https://www.sekoia.com/blog/clickfake-interview-campaign-by-lazarus" },
+  { id: "rl", title: "ReversingLabs, Fake recruiter coding tests target devs with malicious Python packages (10 Sep 2024)", url: "https://www.reversinglabs.com/blog/fake-recruiter-coding-tests-target-devs-with-malicious-python-packages" },
+  { id: "osm-hooks", title: "OpenSourceMalware, Lazarus Group using git hooks to hide malware (6 May 2026)", url: "https://opensourcemalware.com/blog/lazarus-group-uses-git-hooks-to-hide-malware" },
 ];
+const SRC = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
+const cite = (id, title) => ({ title, url: SRC[id].url });
 
-// One source of truth for every limit; the page text and the CLI read these values.
+// One source of truth for every limit; the page text, the command line and the Action read these values.
 export const LIMITS = {
-  maxTextBytes: 1_500_000,   // folder and command line: largest text file read in full
+  maxTextBytes: 1_500_000,   // largest text file read in full (folder, archive, command line)
   longLine: 600, maxPerRuleFile: 4, snippet: 180,
-  githubFileBytes: 400_000,  // GitHub path: largest file fetched (lockfiles may be up to maxTextBytes)
-  githubMaxFiles: 40,        // GitHub path: setup, config and entry files fetched
-  githubTargetFiles: 15,     // GitHub path: extra files named by package.json scripts, main or bin
-  githubVendorFiles: 20,     // GitHub path: committed node_modules files that the project loads
-  githubFixedRequests: 3,    // repo details, commit, file list
+  headBytes: 64,             // bytes read from every other file to recognise what it really is
+  githubFileBytes: 400_000,  // web page GitHub path: largest file fetched (lockfiles may be up to maxTextBytes)
+  githubMaxFiles: 40,        // web page GitHub path: setup, config and entry files fetched
+  githubTargetFiles: 15,     // web page GitHub path: extra files named by package.json scripts, main or bin
+  githubVendorFiles: 20,     // web page GitHub path: committed node_modules files that the project loads
+  githubFixedRequests: 3,    // web page GitHub path: repo details, commit, file list
   maxFolderFiles: 20_000, maxVendorListed: 200_000, maxVendorFiles: 40, maxSvgs: 5,
+  maxDownloadBytes: 100_000_000,  // command line GitHub path: largest archive downloaded (into memory, never to disk)
+  maxUnpackedBytes: 300_000_000,  // largest archive content unpacked in memory
+  maxTotalTextBytes: 200_000_000, // all text read in one scan (keeps memory bounded on a folder of large files)
+  maxListed: 500_000,             // entries counted in one scan; past this the scan stops and says so
+  maxNameLength: 4096,            // longer archive entry names are treated as unsafe
+  maxArchiveEntries: 100_000,
+  downloadTimeoutMs: 120_000,
+  maxScriptNesting: 16,           // a script word read as a script in turn (sh -c "…" inside sh -c "…"); deeper: Incomplete
+  maxPm2Folders: 8,               // folders one pm2 JSON file's apps are followed from; more: Incomplete
+  maxTargetRounds: 3,             // rounds of files named by files read as scripts (a pm2 file's apps, a require chain); more: Incomplete
+  scriptWork: 8, scriptWorkBase: 65_536, // characters the script reader may read, in all its readings, per package.json:
+                                  // 8 times the length of its scripts, plus 64 KB; past that: Incomplete
+  pm2AppWork: 128,                // what following one pm2 app from one folder costs, out of 8 times the length of all the
+                                  // package.json and pm2 files of a scan plus 64 KB; past that: Incomplete
+  maxCandidateFolders: 64,        // folders a package.json's scripts name or reach, where the second reading looks words up
+  maxLineMarks: 9,                // quotes or ` … ` the line-by-line reading takes as plain on one line; more: no such reading, Incomplete
 };
 const kb = (n) => Math.round(n / 1000);
 export const limitText = {
   githubFileKB: kb(LIMITS.githubFileBytes), folderFileKB: kb(LIMITS.maxTextBytes), githubMaxFiles: LIMITS.githubMaxFiles,
   githubTargetFiles: LIMITS.githubTargetFiles, githubVendorFiles: LIMITS.githubVendorFiles, maxFolderFiles: LIMITS.maxFolderFiles,
-  githubFixedRequests: LIMITS.githubFixedRequests,
+  githubFixedRequests: LIMITS.githubFixedRequests, maxSvgs: LIMITS.maxSvgs, maxTotalTextMB: Math.round(LIMITS.maxTotalTextBytes / 1e6),
 };
 
-const SEV_ORDER = { high: 0, medium: 1, low: 2 };
+export const SEV_ORDER = { high: 0, medium: 1, low: 2 };
 const LIFECYCLE = ["preinstall", "install", "postinstall", "prepare", "prepublish", "preprepare", "postprepare"];
-// Well-known setup commands that carry no repo-chosen code of their own.
-const BENIGN_SCRIPT = /^(husky( install)?( \.husky)?|simple-git-hooks|lefthook install|patch-package|tsc( -b| --build)?|tsc -b && vite build|vite build|next build|node-gyp rebuild|prisma generate|ngcc|is-ci \|\| husky)$/;
+// Build commands whose only repo code is the project's config files, which are scanned anyway.
+const BENIGN_SCRIPT = /^(tsc( -b| --build)?|tsc -b && vite build|vite build|next build|ngcc)$/;
+// Well-known setup commands that run code the repo supplies elsewhere: reported low, with where to look.
+const INDIRECT_SCRIPT = [
+  [/^(husky( install)?( \.husky)?|is-ci \|\| husky|simple-git-hooks|lefthook install)$/, "installs git hooks from the repo, which run when you commit; read them first"],
+  [/^prisma generate$/, "runs the generator commands named in schema.prisma"],
+  [/^patch-package$/, "applies the repo's patches to installed packages"],
+  [/^node-gyp rebuild$/, "compiles binding.gyp, which can run shell commands"],
+];
 const RUN_SCRIPT = /^(?:npm|pnpm|yarn|bun)(?:\s+run(?:-script)?)?\s+([\w:.-]+)\s*$/;
-// What a script really runs: follow "npm run X" one or two levels so an allowlisted wrapper cannot hide the command.
-function resolveScript(scripts, cmd, depth = 0) {
-  const c = String(cmd).trim(); const m = RUN_SCRIPT.exec(c);
-  if (!m || depth >= 2 || typeof scripts[m[1]] !== "string") return { cmd: c, chain: [] };
-  const inner = resolveScript(scripts, scripts[m[1]], depth + 1);
-  return { cmd: inner.cmd, chain: [m[1], ...inner.chain] };
+// What a script really runs: follow "npm run X" to the end of the chain, so a wrapper cannot hide the command (no cap: a
+// script already on the chain ends it, so a loop stops).
+function resolveScript(scripts, cmd) {
+  const chain = []; let c = String(cmd).trim();
+  for (let m; (m = RUN_SCRIPT.exec(c)) && typeof scripts[m[1]] === "string" && !chain.includes(m[1]);) { chain.push(m[1]); c = scripts[m[1]].trim(); }
+  return { cmd: c, chain };
 }
 const POPULAR = ("react react-dom lodash express axios chalk commander debug moment request async underscore vue next typescript webpack " +
   "eslint prettier jquery dotenv uuid mongoose mongodb mysql mysql2 sequelize passport jsonwebtoken bcrypt bcryptjs body-parser cors " +
@@ -53,22 +90,97 @@ const NEIGHBOURS = new Set(["react-dnd", "react-doc", "chalk-template", "ws", "j
 const BIN_EXEC = new Set(["exe", "dll", "scr", "msi", "com", "lnk", "bat", "cmd", "ps1", "vbs", "vbe", "wsf", "jar", "so", "dylib", "dmg", "pkg", "app", "apk", "bin", "elf", "sh", "hta"]);
 const DISGUISE_EXT = new Set(["png", "jpg", "jpeg", "gif", "ico", "ttf", "otf", "woff", "woff2", "txt", "md", "json", "svg", "css", "webp", "pdf", "mp3", "mp4", "map"]);
 const TEXT_EXT = new Set(["js", "mjs", "cjs", "ts", "mts", "cts", "jsx", "tsx", "json", "jsonc", "sh", "bash", "zsh", "bat", "cmd", "ps1", "py", "rb", "yml", "yaml", "md", "txt", "toml", "svg", "html", "htm", "npmrc", "yarnrc", "gitattributes", "gitmodules", "env", "cfg", "ini", "lock"]);
+// Image and font files, with the first bytes each format must start with. A file named like one of these whose
+// first bytes are plain text is read and scanned as code (Trend reports payloads disguised as font and image files).
+const ASSET_MAGIC = {
+  png: [[0x89, 0x50, 0x4e, 0x47]], jpg: [[0xff, 0xd8, 0xff]], jpeg: [[0xff, 0xd8, 0xff]], gif: [[0x47, 0x49, 0x46, 0x38]],
+  webp: [[0x52, 0x49, 0x46, 0x46]], bmp: [[0x42, 0x4d]], ico: [[0, 0, 1, 0], [0, 0, 2, 0]],
+  woff: [[0x77, 0x4f, 0x46, 0x46]], woff2: [[0x77, 0x4f, 0x46, 0x32]],
+  ttf: [[0, 1, 0, 0], [0x74, 0x72, 0x75, 0x65], [0x4f, 0x54, 0x54, 0x4f], [0x74, 0x74, 0x63, 0x66]],
+  otf: [[0x4f, 0x54, 0x54, 0x4f], [0, 1, 0, 0]],
+};
+const LFS_POINTER = "version https://git-lfs.github.com/spec/";
 
 const base = (p) => p.slice(p.lastIndexOf("/") + 1);
 const ext = (p) => { const b = base(p); const i = b.lastIndexOf("."); return i < 0 ? b.toLowerCase().replace(/^\./, "") : b.slice(i + 1).toLowerCase(); };
-const inDir = (p, d) => p === d || p.startsWith(d + "/") || p.includes("/" + d + "/");
+// Path tests ignore case: macOS and Windows open .VSCode/Tasks.json and Package.json as .vscode/tasks.json and package.json.
+const inDir = (p, d) => { p = p.toLowerCase(); return p === d || p.startsWith(d + "/") || p.includes("/" + d + "/"); };
 const JS_EXT = new Set(["js", "mjs", "cjs", "ts", "mts", "cts", "jsx", "tsx"]);
-export const isVendor = (p) => inDir(p, "node_modules") || inDir(p, ".git");
+export const isVendor = (p) => inDir(p, "node_modules");
+export const isGitDir = (p) => inDir(p, ".git");
+// Files inside a .git folder that make git run commands: config files and hooks (and a .git file or a commondir file
+// that points elsewhere).
+const GIT_POINTERS = new Set(["config", "config.worktree", "commondir"]);
+export function isGitControl(p) {
+  const parts = p.toLowerCase().split("/"), at = parts.indexOf(".git"), n = parts.length;
+  if (at < 0) return false;
+  return at === n - 1 || GIT_POINTERS.has(parts[n - 1]) || (parts[n - 2] === "hooks" && at < n - 2);
+}
+// The hook names git runs (githooks(5)). Outside a .git folder only these count, so a hooks/ folder of React hooks doesn't.
+const GIT_HOOKS = new Set(("applypatch-msg pre-applypatch post-applypatch pre-commit pre-merge-commit prepare-commit-msg commit-msg post-commit " +
+  "pre-rebase post-checkout post-merge pre-push pre-receive update proc-receive post-receive post-update reference-transaction " +
+  "push-to-checkout pre-auto-gc post-rewrite sendemail-validate fsmonitor-watchman p4-changelist p4-prepare-changelist " +
+  "p4-post-changelist p4-pre-submit post-index-change").split(" "));
+// Folders outside .git that git would take as a git folder: a bare repository committed as ordinary files, or the target
+// of a .git file. Git needs HEAD plus objects/ and refs/ (or a commondir file) there, and reads config and hooks/ from it.
+// Two of these marks make a folder count ("" is the top folder). paths: every listed path, in any case.
+export function gitFolders(paths) {
+  const marks = new Map();
+  const mark = (parts, end, bit) => { const d = parts.slice(0, end).join("/"); marks.set(d, (marks.get(d) || 0) | bit); };
+  for (const path of paths) {
+    const parts = path.toLowerCase().split("/"), n = parts.length, b = parts[n - 1];
+    if (parts.includes(".git")) continue; // a real .git folder: isGitControl reads it
+    if (b === "head") mark(parts, n - 1, 1); else if (b === "config") mark(parts, n - 1, 2); else if (b === "commondir") mark(parts, n - 1, 4);
+    if (n >= 2 && parts[n - 2] === "hooks" && GIT_HOOKS.has(b)) mark(parts, n - 2, 8);
+    for (let i = Math.max(0, n - 5); i < n - 1; i++) { // objects/ab/cdef, objects/pack/x, refs/heads/main, refs/remotes/o/main
+      if (parts[i] === "objects") mark(parts, i, 16); else if (parts[i] === "refs") mark(parts, i, 32);
+    }
+  }
+  const out = new Set();
+  for (const [d, m] of marks) { let c = 0; for (let v = m; v; v &= v - 1) c++; if (c >= 2) out.add(d); }
+  return out;
+}
+// The config, commondir and hook files (by git's hook names) of one of those folders.
+export function inGitFolder(p, folders) {
+  if (!folders.size) return false;
+  const parts = p.toLowerCase().split("/"), n = parts.length;
+  if (GIT_POINTERS.has(parts[n - 1]) && folders.has(parts.slice(0, n - 1).join("/"))) return true;
+  return n >= 2 && parts[n - 2] === "hooks" && GIT_HOOKS.has(parts[n - 1]) && folders.has(parts.slice(0, n - 2).join("/"));
+}
+// Anything directly inside one of those folders (a link there is followed by git).
+export const inGitFolderDir = (p, folders) => { const l = p.toLowerCase(), at = l.lastIndexOf("/"); return folders.has(at < 0 ? "" : l.slice(0, at)); };
+// Where a gitdir: or commondir value points, resolved by name only (nothing on disk is consulted). Relative values count
+// from the folder of the file that holds them, as git does.
+function resolvePointer(fromDir, value) {
+  const v = value.replace(/\\/g, "/"), root = /^([A-Za-z]:)?\//.exec(v);
+  const out = [];
+  for (const s of (root ? v.slice(root[0].length) : (fromDir ? fromDir + "/" : "") + v).split("/")) {
+    if (s === "" || s === ".") continue;
+    if (s !== "..") out.push(s); else if (out.length && out[out.length - 1] !== "..") out.pop(); else if (!root) out.push("..");
+  }
+  return (root ? root[0] : "") + out.join("/");
+}
+// git's own layouts: a .git folder, or a submodule's or worktree's folder inside one.
+function intoGitFolder(resolved) {
+  const parts = resolved.toLowerCase().split("/"), at = parts.lastIndexOf(".git");
+  return at >= 0 && (at === parts.length - 1 || (["modules", "worktrees"].includes(parts[at + 1]) && parts.length > at + 2));
+}
+const ARCHIVE_EXT = new Set(["zip", "tar", "tgz", "gz", "7z", "rar", "xz", "bz2", "tbz2", "txz", "zst"]);
+export const isArchivePath = (p) => ARCHIVE_EXT.has(ext(p));
 
 export function classify(path) {
-  const b = base(path), e = ext(path);
+  const p = path.toLowerCase(), b = base(p), e = ext(p);
+  if (isGitControl(p)) return "gitmeta";
   if (b === "package.json") return "pkg";
   if (/^(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock)$/.test(b)) return "lock";
   if (/^\.(npm|yarn)rc(\.ya?ml)?$/.test(b)) return "rc";
+  if (/^\.env(\.[\w.-]+)?$|^[\w.-]*\.env$/.test(b)) return "env";
+  if (inDir(p, ".githooks") || inDir(p, ".husky") || inDir(p, ".git-hooks")) return "shell"; // hook scripts, often without an extension
+  if (e === "gyp" || e === "gypi") return "gyp"; // node-gyp build files: npm builds a root binding.gyp on install
   if (/\.config\.[cm]?[jt]s$/.test(b) || /^\.?(eslint|babel|postcss|prettier|stylelint|mocha|lintstaged|commitlint)rc(\.[cm]?js)?$/.test(b)) return "config";
-  if (inDir(path, ".vscode")) return "vscode";
-  if (inDir(path, ".devcontainer") || b === ".devcontainer.json") return "devcontainer";
-  if (path.startsWith(".github/") || path.includes("/.github/")) return "ci";
+  if (inDir(p, ".vscode") || e === "code-workspace") return "vscode";
+  if (inDir(p, ".devcontainer") || b === ".devcontainer.json") return "devcontainer";
+  if (p.startsWith(".github/") || p.includes("/.github/")) return "ci";
   if (JS_EXT.has(e)) return "script";
   if (["sh", "bash", "zsh", "bat", "cmd", "ps1", "py", "rb"].includes(e)) return "shell";
   if (["md", "txt"].includes(e)) return "doc";
@@ -76,11 +188,23 @@ export function classify(path) {
 }
 const isCodeKind = (k) => k === "script" || k === "config" || k === "shell";
 export const isTextPath = (p) => TEXT_EXT.has(ext(p)) || classify(p) !== "other";
+// Files that npm, VS Code, git or a dev container act on by themselves. They are read first and regardless of the file cap.
+const SETUP_KINDS = new Set(["pkg", "vscode", "devcontainer", "rc", "config", "gyp", "gitmeta"]);
+export const isSetupPath = (p) => SETUP_KINDS.has(classify(p)) || /(^|\/)\.(githooks|husky|git-hooks)\/|(^|\/)\.git(attributes|modules)$/.test(p.toLowerCase());
+
+// True when the first bytes of a file named like an image or font are plain text rather than that format.
+export function disguisedAsset(path, head) {
+  const magic = ASSET_MAGIC[ext(path)];
+  if (!magic || !head || head.length < 8) return false;
+  if (magic.some((m) => m.every((b, i) => head[i] === b))) return false;
+  if (String.fromCharCode(...Array.from(head).slice(0, LFS_POINTER.length)) === LFS_POINTER) return false; // Git LFS pointer
+  return textHead(head);
+}
 
 // Show every control, invisible and direction-changing character as <U+XXXX> so no repo-derived text can move the
 // cursor, clear the screen, hide output or reorder what you read. Covers C0 (including ESC, tab, newline), DEL, C1
 // (8-bit CSI/OSC), soft hyphen, zero-width, bidi and line separators, BOM, interlinear marks and Unicode tags.
-const DANGEROUS = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]|[\u{e0000}-\u{e007f}]/gu;
+const DANGEROUS = /[\u0000-\u001f\u007f-\u009f\u{ad}\u{61c}\u{180e}\u{200b}-\u{200f}\u{2028}-\u{202e}\u{2060}-\u{206f}\u{feff}\u{fff9}-\u{fffb}]|[\u{e0000}-\u{e007f}]/gu;
 const NON_C0 = new RegExp(DANGEROUS.source.replace("\\u0000-\\u001f", ""), "gu"); // JSON.stringify already escapes C0
 export function clean(s) {
   return String(s).replace(DANGEROUS, (c) => `<U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}>`);
@@ -93,7 +217,7 @@ export function safeJson(value, space) {
     return cp > 0xffff ? u(0xd800 + ((cp - 0x10000) >> 10)) + u(0xdc00 + ((cp - 0x10000) & 0x3ff)) : u(cp);
   });
 }
-export function snippetOf(line, index = 0, len = 0) {
+export function snippetOf(line, index = 0) {
   let s = line, note = "";
   if (s.length > LIMITS.snippet) {
     const start = Math.max(0, Math.min(index - 40, s.length - LIMITS.snippet));
@@ -103,11 +227,12 @@ export function snippetOf(line, index = 0, len = 0) {
   return clean(s.replace(/\t/g, " ").trim().replace(/\s{4,}/g, "    ")) + note;
 }
 
-function lineScan(file, re, make) {
-  const hits = [];
+// re is a RegExp, or a function line => { index } | null for checks a single regex would make slow.
+function lineScan(file, re, make, skip) {
+  const hits = []; const g = typeof re === "function" ? { exec: re } : new RegExp(re.source, re.flags.replace("g", ""));
   const lines = file.lines;
   for (let i = 0; i < lines.length && hits.length < LIMITS.maxPerRuleFile; i++) {
-    const g = new RegExp(re.source, re.flags.replace("g", ""));
+    if (skip && skip.test(lines[i])) continue;
     const m = g.exec(lines[i]);
     if (m) hits.push({ line: i + 1, snippet: snippetOf(lines[i], m.index), ...(make ? make(m, lines[i]) : {}) });
   }
@@ -115,12 +240,77 @@ function lineScan(file, re, make) {
 }
 // First run of base64-alphabet characters at least n long (linear: a regex with {300,} retries from every start).
 function longRun(l, n) { for (const m of l.matchAll(/[A-Za-z0-9+\/]+/g)) if (m[0].length >= n) return m; return null; }
+// Reads JavaScript-like text left to right, from where the last call stopped (w.i, in state w.s), up to index `to`, and
+// returns the state there: "" in code, a quote character inside that string or template, "*" inside a block comment,
+// "/" in a // comment, "r" or "[" in a regex literal. A backslash skips the next character, except in comments. A / starts
+// a regex only after ( , = : [ ! & | ? { or ;, where JavaScript allows nothing else; elsewhere (after ), an identifier, a
+// line start) it is taken as division, so a quote in such a regex can still mislead it, unless w.rx is set: then every
+// such / starts a regex (the other way to read it). Callers only use it to rate a line lower when it agrees.
+// Forward-only: linear on any input.
+function lexTo(l, w, to) {
+  let { i, s, p = "", rx = false } = w; // p: the last character of code before i, outside comments
+  const t = (w.t ||= []); // brace depth inside each open ${ } of a template, innermost last: code there, template after
+  for (; i < to && s !== "/"; i++) {
+    const ch = l[i];
+    if (s === "*") { if (ch === "*" && l[i + 1] === "/") { s = ""; i++; } }
+    else if (s === "`" && ch === "$" && l[i + 1] === "{") { if (t.length < 32) t.push(0); s = ""; p = "{"; i++; } // capped: state is copied per line
+    else if (!s && t.length && (ch === "{" || ch === "}")) { if (ch === "{") { t[t.length - 1]++; p = "{"; } else if (t[t.length - 1]-- === 0) { t.pop(); s = "`"; } else p = "}"; }
+    else if (ch === "\\") { i++; if (!s) p = "x"; }
+    else if (s === "r" || s === "[") { if (ch === "[" || ch === "]") s = ch === "[" ? "[" : "r"; else if (s === "r" && ch === "/") { s = ""; p = "x"; } }
+    else if (s) { if (ch === s) { s = ""; p = "x"; } }
+    else if (ch === "'" || ch === '"' || ch === "`") s = ch;
+    else if (ch === "/" && (l[i + 1] === "*" || l[i + 1] === "/")) s = l[++i];
+    else if (ch === "/" && (rx || (p && "(,=:[!&|?{;".includes(p)))) s = "r";
+    else if (ch !== " " && ch !== "\t") p = ch;
+  }
+  w.i = i; w.s = s; w.p = p; return s;
+}
+// JSX in a .js file (Next.js and Create React App put it there): an element that opens where an expression starts (after
+// = ( , : ? & | ! { } [ ; ) / + - * % ~ ^ => ..., a keyword such as return or default, or at the start of a line) and is closed somewhere in the file
+// (</h1>, </>) or closes itself (<Card />). A fragment (<>) counts when an element, { or a word follows it. A tag inside a string ("<tag>...</tag>" in a parser, "<b/> <i>" in HTML) opens
+// after a quote or another tag, so it doesn't count. Two linear passes; each [^<>]* run stops at the next < or >.
+const JSX_OPEN = /(?:^|[=(,:?&|!{}\[;)\/+*%~^-]|=>|\.\.\.|\b(?:return|yield|await|void|typeof|delete|in|of|case|throw|else|do|default))[ \t]*<\s*(?:([A-Za-z][\w.:-]*)(?=[\s>\/])|>(?=\s*(?:[<{\w]|$)))/gm;
+const JSX_SELF = /<\s*[A-Za-z][\w.:-]*(?:\s[^<>]*)?\/>/y;
+function hasJsx(text) {
+  const closed = new Set(); for (const m of text.matchAll(/<\/\s*([A-Za-z][\w.:-]*)?\s*>/g)) closed.add(m[1] || "");
+  for (const m of text.matchAll(JSX_OPEN)) { JSX_SELF.lastIndex = m.index + m[0].indexOf("<"); if (closed.has(m[1] || "") || JSX_SELF.test(text)) return true; }
+  return false;
+}
+// First padding gap on a line: 60+ columns of whitespace between two visible characters, or 150+ columns before the
+// first one (a line that looks empty). A tab counts as 4 columns, as editors show it. Linear: one pass over the runs.
+function gapOf(l) {
+  for (const m of l.matchAll(/\s{15,}/g)) {
+    const e = m.index + m[0].length; if (e >= l.length) break;
+    let tabs = 0; for (let j = m.index; j < e; j++) if (l[j] === "\t") tabs++;
+    if (m[0].length + 3 * tabs >= (m.index === 0 ? 150 : 60)) return { index: m.index, end: e };
+  }
+  return null;
+}
+// True when what follows a padding gap (at index k) can only be comment text: the line is a // comment line, or a line
+// starting with * inside a JSDoc-style block comment (inBlock), or the gap ends in a // that every reading of the line
+// (realComment) has start a comment (after a regex such as /x<gap>// it is code: the regex ends at the first /); and the rest has
+// nothing that could close a string, template, regex or block comment, or run anything (no quotes, slashes, brackets,
+// $, ; or new/await/import...). When nothing before the gap is a /, \ or backtick (so no regex, escape or template can
+// mislead the reader) and every reading of the line (realComment) has the // start a comment in code, only what could
+// leave a string, template, regex or comment is checked: brackets and words in "// (see below)" or "// require a URI"
+// can't run there. U+2028 and U+2029 end a // comment for JavaScript, so a line with one never qualifies.
+function commentAfterGap(l, k, inBlock, realComment = () => false) {
+  let rest = l.slice(k);
+  if (/[\u2028\u2029]/.test(l)) return false;
+  if (rest.startsWith("//")) { rest = rest.slice(2); if (!realComment(k)) return false; if (!/[\/\\`]/.test(l.slice(0, k))) return /^[^'"`\/\\${}]*$/.test(rest); }
+  else if (!/^\s*\/\//.test(l) && !(/^\s*\*/.test(l) && inBlock(k))) return false;
+  return plainAfterGap(rest);
+}
+export const TEMPLATE_HINT = "inside a template string: if this is aligned text such as SQL, check whether the string is ever executed (Function, eval, vm, exec) before trusting it";
+// Text that can't close a string, template, regex or comment, or run anything: no quotes, slashes, brackets, $ or ;, and
+// none of new, await, yield, import, require, eval or delete.
+const plainAfterGap = (rest) => /^[^'"`\/\\$(){}\[\];\u2028\u2029]*$/.test(rest) && !/\b(?:new|await|yield|import|require|eval|delete)\b/.test(rest);
 const lineOfText = (lines, needle) => { const i = lines.findIndex((l) => l.includes(needle)); return i < 0 ? 1 : i + 1; };
 // Tolerant JSON/JSONC parser (what VS Code reads): comments, trailing commas, a BOM, and the usual string escapes.
 // Returns { value, lines } where lines.get(object)[key] is the 1-based line of that key, or null when it cannot parse.
 export function parseJsonc(text) {
   let i = 0, line = 1; const lines = new WeakMap();
-  const src = String(text).replace(/^﻿/, "");
+  const src = String(text).replace(/^\u{feff}/u, "");
   const fail = () => { throw new Error("jsonc"); };
   const ws = () => {
     for (;;) {
@@ -174,66 +364,163 @@ const parseJson = (t) => { try { return JSON.parse(t); } catch { const r = parse
 // JSON.parse can still hold line numbers: reuse the JSONC parse for those, falling back to plain values.
 const parseWithLines = (t) => { const r = parseJsonc(t); if (r) return r; try { return { value: JSON.parse(t), lines: new WeakMap() }; } catch { return null; } };
 // Last-resort text for pattern matching when a JSON-like file will not parse: string escapes decoded, comments kept.
-// Block comments removed (newlines kept so line numbers hold); linear, unlike a lazy regex on an unclosed "/*".
+// Block comments removed (their newlines kept so line numbers hold); linear, unlike a lazy regex on an unclosed "/*".
 function stripBlockComments(t) {
-  let out = "", at = 0;
+  let out = "", at = 0, nl = -2; // nl: the next newline at or after the current comment (found once, reused)
   for (;;) {
     const a = t.indexOf("/*", at); if (a < 0) return out + t.slice(at);
     const b = t.indexOf("*/", a + 2); if (b < 0) return out + t.slice(at);
-    out += t.slice(at, a) + t.slice(a, b + 2).replace(/[^\n]/g, " "); at = b + 2;
+    if (nl !== -1 && nl < a) nl = t.indexOf("\n", a);
+    let lines = 0; while (nl !== -1 && nl < b) { lines++; nl = t.indexOf("\n", nl + 1); }
+    out += t.slice(at, a) + " " + "\n".repeat(lines); at = b + 2;
   }
 }
-const fallbackLines = (t) => stripBlockComments(decodeEscapes(t)).split(/\r\n|\r|\n/);
 const decodeEscapes = (t) => t.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\\//g, "/");
+const fallbackLines = (t) => stripBlockComments(decodeEscapes(t)).split(/\r\n|\r|\n/);
 const lineIn = (file, parsed, obj, key) => (parsed && parsed.lines.get(obj) && parsed.lines.get(obj)[key]) || lineOfText(file.lines, `"${key}"`);
 
+// A downloader followed within 400 characters by a pipe or && into a shell or interpreter, or an encoded PowerShell command.
+// Two regexes walked forward together: one regex with a 400-character lazy gap retried from every "curl" is slow on hostile lines.
+const FETCHER = /\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b/gi;
+const RUNNER = /\|\s*(?:sudo\s+)?(?:(?:ba|z|da)?sh|node|python3?|perl|ruby|iex|Invoke-Expression)\b|(?:&&|;)\s*(?:(?:(?:ba|z)?sh|node|python3?|chmod|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|msiexec|start|nohup)\b|\.\/)|\|\s*cmd\b/gi;
+const ENCODED_PS = /-(?:enc|EncodedCommand)\s+[A-Za-z0-9+\/=]{20,}|\biex\s*\(\s*(?:iwr|irm|\(?New-Object)/i;
+function downloadThenRun(line) {
+  FETCHER.lastIndex = 0; let r = null, f;
+  while ((f = FETCHER.exec(line))) {
+    const end = f.index + f[0].length;
+    if (!r || r.index < end) { RUNNER.lastIndex = end; if (!(r = RUNNER.exec(line))) break; }
+    if (r.index - end <= 400) return f;
+    FETCHER.lastIndex = Math.max(FETCHER.lastIndex, r.index - 420); // no downloader before this can reach the next runner
+  }
+  return ENCODED_PS.exec(line);
+}
 const FETCH_CMD = /\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod|certutil|bitsadmin)\b/i;
 const SHELL_CALL = /\b(child_process|execSync|spawnSync|exec\(|spawn\(|eval\(|new Function|atob\(|base64|\|\s*(ba|z)?sh\b|\bnode\s+-e|\bpython3?\s+-c)/i;
 const NETWORK = /\b(fetch\s*\(|axios|XMLHttpRequest|https?\.(get|request)\s*\(|require\(\s*['"](node:)?https?['"]\s*\)|from\s+['"](node:)?https?['"]|got\s*\(|node-fetch|WebSocket\s*\()/;
-const SUSPECT_HOSTS = /(?:https?:\/\/|['"`])([a-z0-9.-]{0,100}(?:vercel\.app|workers\.dev|pages\.dev|netlify\.app|ngrok(?:-free)?\.(?:io|app|dev)|trycloudflare\.com|bit\.ly|tinyurl\.com|t\.ly|is\.gd|cutt\.ly|rb\.gy|shorturl\.at|jsonkeeper\.com|api\.npoint\.io|jsonbin\.io|pastebin\.com|paste\.ee|rentry\.co|discord(?:app)?\.com\/api\/webhooks|api\.telegram\.org\/bot|api\.trongrid\.io|fullnode\.mainnet\.aptoslabs\.com|bsc-dataseed[0-9.a-z-]*\.(?:binance|bnbchain)\.org|bsc-testnet[a-z0-9.-]*|eth-mainnet\.[a-z.]*|cloudflare-eth\.com|rpc\.ankr\.com)[^\s'"`)]{0,200})/i;
+// .exec( counts unless its receiver is plainly a regular expression (/x/g.exec, re.exec, urlRegex.exec, NAME_RE.exec):
+// RegExp's exec runs nothing, and child_process's exec needs child_process named somewhere, which counts by itself.
+const RUNS_STRINGS = /(?<![\w.$])eval\s*(?:\?\.\s*)?\(|\(\s*0\s*,\s*eval\s*\)|globalThis\.eval|new\s+Function|(?<![\w.$])Function\s*\(\s*['"`]|child_process|execSync|(?<!\/[dgimsuvy]{0,8}|(?<![\w$])(?:re|rx|regex|regexp|pattern)|[a-z\d_$](?:Re|RE|Rx|Regex|RegExp|Regexp|REGEX|Pattern|PATTERN))\.exec\(|(?<![\w.])exec\s*\(|vm\.run/;
+// A regex-looking name that the file sets to something other than a regex (re = require(…), urlPattern = { exec: eval })
+// makes .exec( count again. The lookahead takes the spaces itself, so it cannot backtrack into "re = /x/" and match.
+const EXEC_ALIAS = /(?<![\w$.])(?:re|rx|regex|regexp|pattern|[\w$]*[a-z\d_$](?:Re|RE|Rx|Regex|RegExp|Regexp|REGEX|Pattern|PATTERN))\s*=(?![=>])(?!\s*(?:\/|(?:new\s+)?RegExp\b))/;
+// See base64-decode: eight or more numbers in one fromCharCode/fromCodePoint call. Linear: every part is bounded.
+const CHAR_CODES = /\bfromC(?:harCode|odePoint)\s*(?:['"`]\s*\]\s*)?(?:\(\s*(?:\.\.\.\s*)?\[?|\.\s*(?:apply|call)\s*\([^,()]{0,40},\s*\[?)\s*(?:0[xX][\da-fA-F]{1,6}|\d{1,7})(?:\s*,\s*(?:0[xX][\da-fA-F]{1,6}|\d{1,7})){7}/g;
+const runsStrings = (t) => RUNS_STRINGS.test(t) || (/\.exec\s*\(/.test(t) && EXEC_ALIAS.test(t));
+const SUSPECT_HOSTS = /(?:https?:\/\/|['"`])([a-z0-9.-]{0,100}(?:vercel\.app|workers\.dev|pages\.dev|netlify\.app|ngrok(?:-free)?\.(?:io|app|dev)|trycloudflare\.com|bit\.ly|tinyurl\.com|t\.ly|is\.gd|cutt\.ly|rb\.gy|shorturl\.at|jsonkeeper\.com|npoint\.io|jsonsilo\.com|jsonbin\.io|pastebin\.com|paste\.ee|rentry\.co|discord(?:app)?\.com\/api\/webhooks|api\.telegram\.org\/bot|api\.trongrid\.io|fullnode\.mainnet\.aptoslabs\.com|bsc-dataseed[0-9.a-z-]*\.(?:binance|bnbchain)\.org|bsc-testnet[a-z0-9.-]*|binplorer\.com|blockchair\.com|blockcypher\.com|ethplorer\.io|eth-mainnet\.[a-z.]*|cloudflare-eth\.com|rpc\.ankr\.com)[^\s'"`)]{0,200})/i;
+// Paths and extension IDs a credential stealer reads: the wallet extensions in Unit 42's BeaverTail table and the browser,
+// keychain and Solana key paths in Socket's write-up. A take-home project has no reason to name any of them.
+const WALLET_IDS = ["fhbohimaelbohpjbbldcngcnapndodjp", "aeachknmefphepccionboohckonoeemg", "hnfanknocfeofbddgcijnmhnfnkdnaad", "hifafgmccdpekplomjjkcfgodnhcellj",
+  "nkbihfbeogaeaoehlefnkodbefgpgknn", "ejbalbakoplchlghecdalmeeeajnimhm", "bfnaelmomeimhlpmgjnjophhpkkoljpa", "fnjhmkhhmkbjkkabndcnnogagogbneec", "ibnejdfjmmkpcnlpebklmnkoeoihofec"];
+const STEALER_RE = new RegExp(`\\b(?:${WALLET_IDS.join("|")})\\b|[\\/\\\\]Login Data\\b|logins\\.json|\\.config[\\/\\\\]{1,2}solana[\\/\\\\]{1,2}id\\.json|Keychains[\\/\\\\]{1,2}login\\.keychain`, "g");
+// logins.json counts only with "Firefox" in the 200 characters before it (a lazy regex gap would retry from every "Firefox").
+function stealer(line) {
+  STEALER_RE.lastIndex = 0;
+  for (let m; (m = STEALER_RE.exec(line)); ) {
+    if (m[0] !== "logins.json") return m;
+    const from = Math.max(0, m.index - 207), f = line.slice(from, m.index).lastIndexOf("Firefox");
+    if (f >= 0) return { index: from + f, 0: line.slice(from + f, m.index + 11) };
+  }
+  return null;
+}
+const WEB_STORE = /chrome\.google\.com\/webstore|chromewebstore\.google\.com|microsoftedge\.microsoft\.com\/addons/;
 
-// Top-level keys of a JSON/JSONC file that match `key`, with escapes decoded (falls back to text matching if it will not parse).
-function topKeys(file, key, make) {
+// Top-level keys of a JSON/JSONC file (or of its `under` object) that match `key`, with escapes decoded (falls back to
+// text matching if it will not parse).
+function topKeys(file, key, make, under) {
   const parsed = parseWithLines(file.text);
-  if (parsed && parsed.value && typeof parsed.value === "object" && !Array.isArray(parsed.value)) {
-    return Object.keys(parsed.value).filter((k) => key.test(k)).slice(0, LIMITS.maxPerRuleFile)
-      .map((k) => { const line = lineIn(file, parsed, parsed.value, k); return { line, snippet: snippetOf(file.lines[line - 1] || "", 0), ...(make ? make(k) : {}) }; });
+  const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+  if (parsed && isObj(parsed.value)) {
+    const obj = under ? parsed.value[under] : parsed.value;
+    if (!isObj(obj)) return [];
+    return Object.keys(obj).filter((k) => key.test(k)).slice(0, LIMITS.maxPerRuleFile)
+      .map((k) => { const line = lineIn(file, parsed, obj, k); return { line, snippet: snippetOf(file.lines[line - 1] || "", 0), ...(make ? make(k) : {}) }; });
   }
   const dec = { ...file, lines: fallbackLines(file.text) };
   return lineScan(dec, new RegExp('"(' + key.source.replace(/^\^|\$$/g, "") + ')"\\s*:'), make ? (m) => make(m[1]) : undefined);
 }
 
+// git config keys that name a program git runs: on status (fsmonitor), on fetch or push (sshCommand), when it pages, edits,
+// asks for a password, filters or diffs a file, or reads another config file. A fresh clone writes none of them.
+const GIT_RUNS = /^(core\.(fsmonitor|hookspath|sshcommand|pager|editor|askpass|gitproxy)|sequence\.editor|diff\.external|credential\.helper|gpg\.(\w+\.)?program|include\.path|includeif\..+\.path|filter\..+\.(clean|smudge|process)|diff\..+\.(command|textconv)|merge\..+\.driver|alias\..+)$/;
+// Keys people often set in their own clones (husky writes core.hooksPath).
+const GIT_OWN = /^(credential\.helper|core\.(pager|editor|sshcommand|hookspath)|sequence\.editor|gpg\.(\w+\.)?program)$/;
+function gitConfigHits(file, note = "") {
+  const out = []; let section = "";
+  for (let i = 0; i < file.lines.length && out.length < LIMITS.maxPerRuleFile; i++) {
+    let l = file.lines[i];
+    const h = /^\s*\[\s*([A-Za-z0-9.-]{1,100})(?:\s+"((?:[^"\\\n]|\\.){0,200})")?\s*\]/.exec(l);
+    if (h) { section = h[1].toLowerCase() + (h[2] !== undefined ? "." + h[2].toLowerCase() : ""); l = l.slice(h[0].length); }
+    const m = /^\s*([A-Za-z][A-Za-z0-9-]{0,100})\s*(?:=\s*(.*))?$/.exec(l);
+    if (!m || !section) continue;
+    const key = `${section}.${m[1].toLowerCase()}`, value = (m[2] || "").trim().replace(/^"(.*)"$/, "$1").trim();
+    if (!GIT_RUNS.test(key) || !value) continue; // an empty value (credential.helper =) resets the setting
+    if (key === "core.fsmonitor" && /^(true|false|yes|no|on|off|1|0)$/i.test(value)) continue; // git's built-in daemon
+    if (section === "filter.lfs" && /^git-lfs /.test(value)) continue; // written by git lfs install --local
+    if (key.startsWith("alias.") && !value.startsWith("!")) continue; // runs a git command, not a program
+    out.push({ line: i + 1, snippet: snippetOf(file.lines[i], 0), detail: `git runs a program from ${key}${GIT_OWN.test(key) ? " (if you set this yourself, ignore it)" : ""}${note}`, ...(key.startsWith("alias.") ? { severity: "medium" } : {}) });
+  }
+  return out;
+}
+
+// Public IPv4 addresses only: loopback, private, link-local, carrier-grade NAT, documentation and reserved ranges are fine.
+function publicIPv4(ip) {
+  const o = ip.split(".").map(Number);
+  if (o.length !== 4 || o.some((n) => !(n >= 0 && n <= 255))) return false;
+  const [a, b, c] = o;
+  return !(a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b < 128) || (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) || (a === 192 && b === 0 && (c === 0 || c === 2)) ||
+    (a === 198 && (b === 18 || b === 19)) || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113));
+}
+const IP_URL = /\b(?:https?|wss?|tcp):\/\/(\d{1,3}(?:\.\d{1,3}){3})(?::(\d{1,5}))?|['"`](\d{1,3}(?:\.\d{1,3}){3}):(\d{2,5})['"`\/]/;
+// A web address hidden as base64 ("https://" encodes to aHR0cHM6Ly) or hex (68747470733a2f2f).
+const ENCODED_URL = /(?<![A-Za-z0-9+\/_-])(?:aHR0cHM6Ly|aHR0cDovL)[A-Za-z0-9+\/_-]{4,2000}={0,2}|(?<![0-9a-fA-F])68747470(?:73)?3a2f2f[0-9a-fA-F]{4,2000}/;
+function decodeUrl(s) {
+  try {
+    const t = /^68747470/i.test(s) ? s.replace(/[^0-9a-f]/gi, "").match(/../g).map((h) => String.fromCharCode(parseInt(h, 16))).join("")
+      : atob(s.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "").padEnd(Math.ceil(s.replace(/=+$/, "").length / 4) * 4, "="));
+    const m = /^https?:\/\/[\x21-\x7e]{1,200}/.exec(t);
+    return m ? m[0] : null;
+  } catch { return null; }
+}
+
 export const RULES = [
   {
     id: "lifecycle-script", severity: "medium", title: "Install-time script",
-    why: "npm runs these scripts automatically during npm install, before you have run anything yourself. Real projects use them (for example to build native code), but they are a common way for a fake take-home to run its payload; Socket documents a postinstall script that fetched code from a remote server and ran it with eval. If a script just runs npm run something, the check follows it to the command that really runs.",
-    docs: [{ title: "npm scripts", url: "https://docs.npmjs.com/cli/v10/using-npm/scripts" }, { title: "Socket research", url: SOURCES[3].url }],
+    why: "npm runs these scripts automatically during npm install, before you have run anything yourself. Real projects use them (for example to build native code), but they are a common way for a fake take-home to run its payload; Socket documents a postinstall script that fetched code from a remote server and ran it with eval. If a script just runs npm run something, the check follows it to the command that really runs. A binding.gyp file is an install script too: npm compiles it on install, and gyp runs any <!(...) in it as a shell command.",
+    docs: [{ title: "npm scripts", url: "https://docs.npmjs.com/cli/v10/using-npm/scripts" }, cite("socket", "Socket research")],
     check(file) {
+      if (file.kind === "gyp") {
+        // npm runs node-gyp rebuild on install when a package has a binding.gyp and no install script; gyp runs <!(...) as shell.
+        const cmd = lineScan(file, /<!@?\(/, () => ({ severity: "high", detail: "gyp runs <!(...) as a shell command when it builds" }));
+        if (cmd.length) return cmd;
+        return base(file.lpath) === "binding.gyp" ? [{ line: 0, snippet: clean(file.path), detail: "npm builds this on install (node-gyp rebuild) when package.json has no install script" }] : [];
+      }
       if (file.kind !== "pkg") return [];
       const parsed = parseWithLines(file.text); const pkg = parsed && parsed.value; const out = [];
       if (!pkg || typeof pkg.scripts !== "object" || !pkg.scripts) return out;
       for (const [name, raw] of Object.entries(pkg.scripts)) {
         if (typeof raw !== "string") continue;
-        const { cmd, chain } = resolveScript(pkg.scripts, raw);
-        if (BENIGN_SCRIPT.test(cmd)) continue;
         const life = LIFECYCLE.includes(name);
         const hook = /^(pre|post)(dev|start|build|serve|test)$/.test(name);
         if (!life && !hook) continue;
-        const bad = FETCH_CMD.test(cmd) || SHELL_CALL.test(cmd);
+        const { cmd, chain } = resolveScript(pkg.scripts, raw);
+        if (BENIGN_SCRIPT.test(cmd)) continue;
+        const indirect = INDIRECT_SCRIPT.find(([re]) => re.test(cmd));
+        const bad = !indirect && (FETCH_CMD.test(cmd) || SHELL_CALL.test(cmd));
         const via = chain.length ? ` (through npm run ${chain.join(" > ")}, which runs ${JSON.stringify(clean(cmd).slice(0, 80))})` : "";
         out.push({ line: lineIn(file, parsed, pkg.scripts, name), snippet: clean(`"${name}": ${JSON.stringify(raw)}`).slice(0, LIMITS.snippet),
-          severity: bad ? "high" : life ? "medium" : "low",
-          detail: (bad ? `${name} downloads or decodes something, or starts a shell` : life ? `${name} runs when you install` : `${name} runs before or after npm run ${name.replace(/^(pre|post)/, "")}`) + via });
+          severity: bad ? "high" : indirect ? "low" : life ? "medium" : "low",
+          detail: (bad ? `${name} downloads or decodes something, or starts a shell` : indirect ? `${name} ${indirect[1]}` : life ? `${name} runs when you install` : `${name} runs before or after npm run ${name.replace(/^(pre|post)/, "")}`) + via });
       }
       return out;
     },
   },
   {
     id: "vscode-folder-open", severity: "high", title: "VS Code task that runs when you open the folder",
-    why: "A task with runOn folderOpen starts a command as soon as you open the folder in VS Code and click Trust. This is the technique reported in the 2026 fake-interview campaign; a normal project has no reason to do it. The .vscode folder is hidden in many file browsers. Recent VS Code versions ask before running automatic tasks (the task.allowAutomaticTasks setting); do not count on that.",
-    docs: [{ title: "VS Code Workspace Trust", url: "https://code.visualstudio.com/docs/editor/workspace-trust" }, { title: "VS Code tasks", url: "https://code.visualstudio.com/docs/editor/tasks" }, { title: "Trend research", url: SOURCES[1].url }, { title: "Microsoft advisory", url: SOURCES[0].url }, { title: "The Hacker News report", url: SOURCES[4].url }],
+    why: "A task with runOn folderOpen starts a command as soon as you open the folder in VS Code (or Cursor and other VS Code-based editors) and click Trust. NTT, SEAL and OpenSourceMalware document fake-interview repos doing exactly this, often with a task named like a linter; a normal project has no reason to. The .vscode folder is hidden in many file browsers. Recent VS Code versions ask before running automatic tasks (the task.allowAutomaticTasks setting); do not count on that.",
+    docs: [{ title: "VS Code Workspace Trust", url: "https://code.visualstudio.com/docs/editor/workspace-trust" }, { title: "VS Code tasks", url: "https://code.visualstudio.com/docs/editor/tasks" }, cite("ntt", "NTT: StoatWaffle"), cite("seal", "SEAL report"), cite("osm-font", "OpenSourceMalware report"), cite("ms", "Microsoft advisory")],
     check(file) {
-      if (file.kind !== "vscode" || !/tasks\.json$/.test(file.path)) return [];
+      if (file.kind !== "vscode" || !/(tasks\.json|\.code-workspace)$/.test(file.lpath)) return [];
       const parsed = parseWithLines(file.text); const out = [];
       const add = (line, detail, severity) => { if (!out.some((h) => h.line === line)) out.push({ line, snippet: snippetOf(file.lines[line - 1] || "", 0), ...(detail ? { detail } : {}), ...(severity ? { severity } : {}) }); };
       if (parsed) {
@@ -267,9 +554,10 @@ export const RULES = [
     why: "Settings can swap the shell or terminal profile for a program of the repo's choosing, so the next terminal you open runs it. Look at what the profile points to.",
     docs: [{ title: "Workspace Trust", url: "https://code.visualstudio.com/docs/editor/workspace-trust" }],
     check(file) {
-      if (file.kind !== "vscode" || !/settings\.json$/.test(file.path)) return [];
+      const workspace = /\.code-workspace$/.test(file.lpath);
+      if (file.kind !== "vscode" || (!workspace && !/settings\.json$/.test(file.lpath))) return [];
       const key = /^(terminal\.integrated\.(profiles|automationProfile|shell|defaultProfile)[^"]*|npm\.[a-zA-Z]+|git\.path|python\.defaultInterpreterPath)$/;
-      return topKeys(file, key);
+      return topKeys(file, key, undefined, workspace ? "settings" : undefined);
     },
   },
   {
@@ -284,39 +572,47 @@ export const RULES = [
   },
   {
     id: "download-and-run", severity: "high", title: "Downloads something and runs it",
-    why: "curl or wget piped into a shell or interpreter, or a download followed by running it, hands control to whatever the remote server sends today. Microsoft advises treating paste-and-run commands as high risk.",
-    docs: [{ title: "Microsoft advisory", url: SOURCES[0].url }],
+    why: "curl or wget piped into a shell or interpreter, or a download followed by running it, hands control to whatever the remote server sends today. Microsoft advises treating paste-and-run commands as high risk, and Sekoia documents fake interviews that tell candidates to paste exactly such a curl command to \"fix\" their camera.",
+    docs: [cite("ms", "Microsoft advisory"), cite("sekoia", "Sekoia: ClickFake Interview")],
     check(file) {
       if (file.kind === "lock" || file.kind === "other") return [];
-      const re = /\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b[^\n]{0,400}?(\|\s*(sudo\s+)?((ba|z|da)?sh|node|python3?|perl|ruby|iex|Invoke-Expression)\b|(&&|;)\s*((ba|z)?sh|node|python3?|chmod|\.\/)|\|\s*cmd\b)|-(enc|EncodedCommand)\s+[A-Za-z0-9+\/=]{20,}|\biex\s*\(\s*(iwr|irm|\(?New-Object)/i;
-      return lineScan(file, re, () => (file.kind === "doc" ? { severity: "medium", detail: "in documentation: do not paste it" } : {}));
+      return lineScan(file, downloadThenRun, () => (file.kind === "doc" ? { severity: "medium", detail: "in documentation: do not paste it" } : {}));
     },
   },
   {
     id: "eval-dynamic", severity: "medium", title: "Runs text as code",
-    why: "eval (including indirect forms such as (0, eval)(…) or globalThis.eval), new Function and the Function constructor turn a string into running code. Loaders use them to hide what they run behind encoded text. In a config file, a build script or a file you never asked to run, this is a strong warning sign.",
-    docs: [{ title: "MDN: eval", url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/eval#never_use_direct_eval!" }, { title: "Trend research", url: SOURCES[1].url }],
+    why: "eval (including indirect forms such as (0, eval)(…) or globalThis.eval), new Function, the Function constructor (also as Function(x)() without new, or [].constructor.constructor) and Node's vm functions (runInThisContext, runInNewContext, compileFunction) turn a string into running code. Loaders use them to hide what they run behind encoded text. In a config file, a build script or a file you never asked to run, this is a strong warning sign.",
+    docs: [{ title: "MDN: eval", url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/eval#never_use_direct_eval!" }, cite("trend", "Trend research")],
     check(file) {
       if (!isCodeKind(file.kind) || file.kind === "shell") return [];
-      return lineScan(file, /(?<![\w.$])eval\s*(?:\?\.\s*)?\(|\(\s*0\s*,\s*eval\s*\)|(?<![\w$])(?:globalThis|window|self|global|this)\s*(?:\.\s*eval\b|\[\s*(?:(?:['"`][a-z]{0,6}['"`]\s*\+\s*)+['"`][a-z]{0,6}['"`]|['"`]eval['"`])\s*\])|=\s*eval\s*[;,)]|new\s+Function\s*\(|(?<![\w.$])Function\s*\(\s*['"`]|\bvm\.(runIn\w+|Script)\b|\bsetTimeout\s*\(\s*['"`]/,
+      return lineScan(file, /(?<![\w.$])eval\s*(?:\?\.\s*)?\(|\(\s*0\s*,\s*eval\s*\)|(?<![\w$])(?:globalThis|window|self|global|this)\s*(?:\.\s*eval\b|\[\s*(?:(?:['"`][a-z]{0,6}['"`]\s*\+\s*)+['"`][a-z]{0,6}['"`]|['"`]eval['"`])\s*\])|=\s*eval\s*[;,)]|new\s+Function\s*\(|(?<![\w.$])Function\s*\(\s*['"`]|(?<![\w.$]|(?:^|[^*])\/|\bfunction\s+)Function(?:\(\s*(?![)?\\])(?![\w$,\s]*\)\s*\{)(?![\w$]*\)(?:[*+|]|\?(?!\.)))|\s+\((?:[^()\n]|\([^()\n]{0,200}\)){1,200}\)\s*\()|\.constructor\s*\.\s*constructor\s*\(|\bvm\.(runIn\w+|Script)\b|(?<!\bfunction\s+)\b(?:runInThisContext|runInNewContext|compileFunction)\s*\((?!\s*[\w$]+\s*\??\s*:)(?![\w$,\s]*\)\s*\{)|\bsetTimeout\s*\(\s*['"`]/,
         () => (file.kind === "config" ? { severity: "high", detail: "in a config file" } : {}));
     },
   },
   {
     id: "base64-decode", severity: "medium", title: "Decodes hidden text",
-    why: "atob and Buffer.from(…, 'base64') turn encoded text back into readable code or URLs. Combined with eval, a child process or a network call it is how loaders hide what they do. It is also common in harmless code, so read what happens to the result.",
-    docs: [{ title: "Elastic research", url: SOURCES[2].url }],
+    why: "atob, Buffer.from(…, 'base64') and a String.fromCharCode call with eight or more numbers turn encoded text back into readable code or URLs. Combined with eval, a child process or a network call it is how loaders hide what they do. It is also common in harmless code, so read what happens to the result.",
+    docs: [{ title: "MDN: atob", url: "https://developer.mozilla.org/en-US/docs/Web/API/Window/atob" }, { title: "Node.js Buffer.from", url: "https://nodejs.org/api/buffer.html#static-method-bufferfromstring-encoding" }],
     check(file) {
       if (!isCodeKind(file.kind)) return [];
       const hits = lineScan(file, /\batob\s*\(|Buffer\.from\([^)]{0,200}['"`]base64['"`]|\bfromBase64\b|b64decode\s*\(/);
-      const combo = /(?<![\w.$])eval\s*(?:\?\.\s*)?\(|\(\s*0\s*,\s*eval\s*\)|globalThis\.eval|new\s+Function|child_process|execSync|\.exec\(|vm\.run/.test(file.text);
+      // Text built from 8+ numbers in one String.fromCharCode or fromCodePoint call, also across lines (as prettier wraps a
+      // long call) and through String["fromCharCode"], .apply, .call or a spread array literal. The line is counted forward.
+      const seen = new Set(hits.map((h) => h.line)); let at = 0, line = 1, start = 0;
+      for (const m of file.text.matchAll(CHAR_CODES)) {
+        if (hits.length >= LIMITS.maxPerRuleFile) break;
+        for (; at < m.index; at++) { const c = file.text[at]; if (c === "\n" || (c === "\r" && file.text[at + 1] !== "\n")) { line++; start = at + 1; } }
+        if (!seen.has(line)) { seen.add(line); hits.push({ line, snippet: snippetOf(file.lines[line - 1] ?? "", m.index - start) }); }
+      }
+      hits.sort((x, y) => x.line - y.line);
+      const combo = runsStrings(file.text);
       return hits.map((h) => combo ? { ...h, severity: "high", detail: "this file also runs code from strings or starts processes" } : h);
     },
   },
   {
     id: "child-process", severity: "medium", title: "Starts other programs",
     why: "child_process lets JavaScript run shell commands. Config files (tailwind, postcss, next, eslint and similar) have no reason to do it; Trend reports malware appended to exactly those files.",
-    docs: [{ title: "Node.js child_process", url: "https://nodejs.org/api/child_process.html" }, { title: "Trend research", url: SOURCES[1].url }],
+    docs: [{ title: "Node.js child_process", url: "https://nodejs.org/api/child_process.html" }, cite("trend", "Trend research")],
     check(file) {
       if (!isCodeKind(file.kind) || file.kind === "shell") return [];
       return lineScan(file, /\b(require\s*\(\s*['"](node:)?child_process['"]\s*\)|from\s+['"](node:)?child_process['"]|import\s*\(\s*['"](node:)?child_process['"]\s*\)|\b(execSync|spawnSync|execFileSync)\s*\()/,
@@ -326,13 +622,13 @@ export const RULES = [
   {
     id: "network-in-config", severity: "high", title: "Network calls in a config file",
     why: "Build and lint config files should describe your project, not contact servers. A fetch or HTTP request in a file like tailwind.config.js is how a payload gets pulled down when you run the dev server.",
-    docs: [{ title: "Trend research", url: SOURCES[1].url }, { title: "Socket research", url: SOURCES[3].url }],
+    docs: [cite("trend", "Trend research"), cite("socket", "Socket research")],
     check(file) { return file.kind === "config" ? lineScan(file, NETWORK) : []; },
   },
   {
     id: "suspicious-host", severity: "medium", title: "Code talks to a throwaway or hidden-storage host",
-    why: "Fake-interview write-ups report payloads fetched from vercel.app (Microsoft, Socket, Trend) and from URL shorteners (Microsoft, Trend), and Trend reports payloads read from blockchain endpoints (Tron, Aptos and Binance Smart Chain). The rest of the list is general practice, not named in those write-ups: other free app hosts (workers.dev, pages.dev, netlify.app, ngrok, trycloudflare), paste and JSON-storage sites, chat webhooks and bot APIs, and other public blockchain RPC services. Plenty of honest projects use some of these hosts, so check what the request does.",
-    docs: [{ title: "Microsoft advisory", url: SOURCES[0].url }, { title: "Socket research", url: SOURCES[3].url }, { title: "Trend research", url: SOURCES[1].url }],
+    why: "Fake-interview write-ups report payloads fetched from vercel.app (Microsoft, Socket, Trend) and from URL shorteners (Microsoft, Trend), from JSON storage services (JSON Keeper, JSONsilo and npoint.io, NVISO), and Trend reports payloads read from blockchain endpoints (Tron, Aptos and Binance Smart Chain); Google reports the same campaign reading them through blockchain explorer APIs (Binplorer, Blockchair, BlockCypher, Ethplorer). The rest of the list is general practice, not named in those write-ups: other free app hosts (workers.dev, pages.dev, netlify.app, ngrok, trycloudflare), paste sites, other JSON stores, chat webhooks and bot APIs, and other public blockchain RPC services. Plenty of honest projects use some of these hosts, so check what the request does.",
+    docs: [cite("ms", "Microsoft advisory"), cite("socket", "Socket research"), cite("trend", "Trend research"), cite("nviso", "NVISO: JSON storage"), cite("gtig", "Google: EtherHiding")],
     check(file) {
       if (file.kind === "lock" || file.kind === "other" || file.kind === "doc") return [];
       return lineScan(file, SUSPECT_HOSTS, (m, line) => (isCodeKind(file.kind) && (FETCH_CMD.test(line) || NETWORK.test(line)) ? { severity: "high", detail: m[1].slice(0, 80) } : { detail: m[1].slice(0, 80) }));
@@ -341,11 +637,11 @@ export const RULES = [
   {
     id: "obfuscated-js", severity: "high", title: "Obfuscated JavaScript",
     why: "Names like _0x3f2a, giant shuffled string arrays and while(!![]) loops come from JavaScript obfuscators. Code you are asked to review should be readable. The 2026 campaigns hide obfuscated code in config files.",
-    docs: [{ title: "Microsoft advisory", url: SOURCES[0].url }, { title: "Trend research", url: SOURCES[1].url }],
+    docs: [cite("ms", "Microsoft advisory"), cite("trend", "Trend research")],
     check(file) {
       if (!isCodeKind(file.kind) || file.kind === "shell") return [];
-      const names = file.text.match(/\b_0x[0-9a-f]{3,6}\b/g);
-      if ((names && names.length >= 3) || /while\s*\(\s*!!\s*\[\s*\]\s*\)/.test(file.text) || (file.text.match(/\\x[0-9a-f]{2}/gi) || []).length > 40) {
+      const atLeast = (re, n) => { let c = 0; for (const _ of file.text.matchAll(re)) if (++c >= n) return true; return false; }; // stops counting at n
+      if (atLeast(/\b_0x[0-9a-f]{3,6}\b/g, 3) || /while\s*\(\s*!!\s*\[\s*\]\s*\)/.test(file.text) || atLeast(/\\x[0-9a-f]{2}/gi, 41)) {
         const h = lineScan(file, /\b_0x[0-9a-f]{3,6}\b|while\s*\(\s*!!\s*\[\s*\]\s*\)|(\\x[0-9a-f]{2}){6}/i);
         return h.length ? h : [{ line: 1, snippet: "many hex-escaped strings" }];
       }
@@ -355,9 +651,9 @@ export const RULES = [
   {
     id: "packed-line", severity: "medium", title: "Very long line or large encoded blob",
     why: "Minified or packed code in a file you would expect to read, or a long run of encoded characters, can hide a payload off the edge of the screen. Long lines in .min.js files and lockfiles are normal and are not checked.",
-    docs: [{ title: "Trend research", url: SOURCES[1].url }, { title: "Elastic research", url: SOURCES[2].url }],
+    docs: [cite("trend", "Trend research")],
     check(file) {
-      if (!isCodeKind(file.kind) || /\.min\.[cm]?js$/.test(file.path)) return [];
+      if (!isCodeKind(file.kind) || /\.min\.[cm]?js$/.test(file.lpath)) return [];
       const hits = [];
       file.lines.forEach((l, i) => {
         if (hits.length >= LIMITS.maxPerRuleFile) return;
@@ -369,22 +665,89 @@ export const RULES = [
     },
   },
   {
-    id: "whitespace-padding", severity: "high", title: "Code pushed off-screen with spaces",
-    why: "Trend reports malicious code placed after a long run of spaces or tabs on an ordinary line, so it sits past the edge of the editor and is easy to miss in review or in a diff.",
-    docs: [{ title: "Trend research", url: SOURCES[1].url }],
-    check(file) { return isCodeKind(file.kind) && file.kind !== "shell" ? lineScan(file, /\S[ \t]{60,}\S/) : []; },
+    id: "whitespace-padding", severity: "high", title: "Code pushed off-screen",
+    why: "Trend reports malicious code placed after a long run of spaces or tabs on an ordinary line, and ESET reports it appended on one line behind a long comment, so it sits past the edge of the editor and is easy to miss in review or in a diff.",
+    docs: [cite("trend", "Trend research"), cite("eset", "ESET research")],
+    check(file) {
+      if (!isCodeKind(file.kind) || file.kind === "shell") return [];
+      // Lines that only look like the trick (comment banners, aligned comments, comment markers inside strings) are rated
+      // lower. Lows and mediums have their own limits, so they never use up the per-file limit before a real hit, and the
+      // most severe finding on a line is the one kept.
+      const hits = [], mid = [], weak = [];
+      // Lexer state at the start of each line (code, template, string continued with \, block comment) and whether that block
+      // comment is JSDoc-shaped: opened by a line that starts with /*, every line since starting with * (or blank). Only such
+      // a block makes a * line comment text, so a /* the reader sees but JavaScript doesn't (a regex after a keyword, a
+      // template, JSX text) cannot turn later code lines into comments. Kept twice, reading each unclear / as division (s, d)
+      // and as a regex (sx, dx); a * line is comment text only when both say so. t and tx: open ${ } substitutions.
+      // Walked once, lazily, as far as needed.
+      const st = [{ s: "", d: false, t: [], sx: "", dx: false, tx: [] }];
+      const step = (l, s0, d0, t0, rx) => {
+        const c = { i: 0, s: s0, rx, t: [...t0] }; lexTo(l, c, l.length);
+        const s = c.s === "*" || c.s === "`" || ((c.s === "'" || c.s === '"') && c.i > l.length) ? c.s : "";
+        return [s, s === "*" && !l.includes("*/") && (s0 === "*" ? d0 && /^\s*(?:\*|$)/.test(l) : /^\s*\/\*/.test(l)), c.t];
+      };
+      const stateAt = (i) => {
+        for (let n = st.length - 1; n < i; n++) {
+          const l = file.lines[n], a = st[n], [s, d, t] = step(l, a.s, a.d, a.t, false), [sx, dx, tx] = step(l, a.sx, a.dx, a.tx, true);
+          st.push({ s, d, t, sx, dx, tx });
+        }
+        return st[i];
+      };
+      // JSX text (Let's go, src/*) misleads the reader, so nothing is rated lower in .jsx, .tsx, or a .js file with JSX tags.
+      let jsxv; const jsx = () => (jsxv ??= /\.[jt]sx$/.test(file.lpath) || (/\.[cm]?js$/.test(file.lpath) && hasJsx(file.text)));
+      for (let i = 0; i < file.lines.length && hits.length < LIMITS.maxPerRuleFile; i++) {
+        const l = file.lines[i], g = gapOf(l); // any whitespace, tabs as 4 columns
+        if (!g) continue;
+        const h = { line: i + 1, snippet: snippetOf(l, g.index) };
+        // A // after the gap is a comment by every reading: the line read on its own and from the previous line's state,
+        // each with an unclear / taken as division and as a regex. Not in JSX, which misleads the reader.
+        const real = (k) => !jsx() && [false, true].every((rx) => [[stateAt(i)[rx ? "sx" : "s"], stateAt(i)[rx ? "tx" : "t"]], ["", []]].every(([s0, t0]) => lexTo(l, { i: 0, s: s0, rx, t: [...t0] }, k + 2) === "/"));
+        // A gap inside a template string stays high: the file can run the template (Function, eval, vm, exec, a tag), and
+        // whether it does can't be told from the text (0.2.0 rated it low, and hidden code ran). When both readings of the
+        // line are inside a template at the gap and the rest of the line is plain words, the finding says how to check it.
+        const inTemplate = () => !jsx() && [false, true].every((rx) => { const a = stateAt(i); return lexTo(l, { i: 0, s: rx ? a.sx : a.s, rx, t: [...(rx ? a.tx : a.t)] }, g.index) === "`"; });
+        if (!commentAfterGap(l, g.end, (k) => !jsx() && stateAt(i).d && stateAt(i).dx && l.lastIndexOf("*/", k) < 0, real)) hits.push(plainAfterGap(l.slice(g.end)) && inTemplate() ? { ...h, detail: TEMPLATE_HINT } : h);
+        else if (weak.length < LIMITS.maxPerRuleFile) weak.push({ ...h, severity: "low", detail: "only comment text after the gap" });
+      }
+      // Code after a block comment of 150+ characters on the same line. Every /* is looked at (one inside a string can come
+      // before a real one, or start inside the */ of one: "/*"*/*), and end and both readers only move forward, so this stays
+      // linear on any input.
+      for (let i = 0; i < file.lines.length && hits.length < LIMITS.maxPerRuleFile; i++) {
+        const l = file.lines[i]; let q = null, c = null, last = -2, quoted = null, end = -1; // last: index of the line's last letter, found once when first needed
+        for (let at = l.indexOf("/*"); at >= 0; at = l.indexOf("/*", at + 2)) {
+          if (end < at + 2) { end = l.indexOf("*/", at + 2); if (end < 0) break; }
+          if (end - at < 150) continue;
+          if (last === -2) { last = l.length - 1; while (last >= 0 && !/[A-Za-z_$]/.test(l[last])) last--; }
+          if (last <= end + 1) continue;
+          // /* right after a quote, * or / is text only inside a string; after \ it is part of a regex (\/* is never code).
+          // It is text only when two readings agree: the line read on its own, and read on from where the previous line
+          // left off (a template, a string continued with \ or a block comment). After a closing quote, a regex or a comment
+          // that just ended (*//*) it is a real comment.
+          const p = at > 0 ? l[at - 1] : " ";
+          q ||= { i: 0, s: "" }; c ||= { i: 0, s: stateAt(i).s, t: [...stateAt(i).t] };
+          const inText = (ls) => p === "\\" || (ls !== "" && "'\"`".includes(ls));
+          const text = !jsx() && "'\"`*/\\".includes(p) && inText(lexTo(l, q, at)) && inText(lexTo(l, c, at));
+          const h = () => ({ line: i + 1, snippet: snippetOf(l, end), detail: "code after a long comment" }); // built only when kept
+          if (!text) { if (!hits.some((x) => x.line === i + 1)) hits.push(h()); quoted = null; break; }
+          quoted ||= { ...h(), severity: "medium", detail: "code after a long comment that seems to start inside a string, so it may be text" };
+        }
+        if (quoted && mid.length < LIMITS.maxPerRuleFile) mid.push(quoted);
+      }
+      const lines = new Set(); // one finding per line, the most severe
+      return [...hits, ...mid, ...weak].filter((h) => !lines.has(h.line) && lines.add(h.line)).sort((a, b) => a.line - b.line);
+    },
   },
   {
     id: "hidden-unicode", severity: "high", title: "Hidden or direction-changing characters",
-    why: "Bidirectional controls can make code display differently from how it runs, and zero-width or tag characters can hide text. Shown here as <U+XXXX>. Source files rarely need any of them.",
+    why: "Bidirectional controls can make code display differently from how it runs, and zero-width or tag characters can hide text. The line and paragraph separators U+2028 and U+2029 end a line, and a // comment, for JavaScript, but an editor may show the code after them as part of the same line. Shown here as <U+XXXX>. Source files rarely need any of them.",
     docs: [{ title: "Trojan Source", url: "https://trojansource.codes/" }],
     check(file) {
       if (file.kind === "lock") return [];
       const out = [];
       file.lines.forEach((l, i) => {
         if (out.length >= LIMITS.maxPerRuleFile) return;
-        const m = /[‪-‮⁦-⁩]|[​-‏⁠⁤﻿]|[\u{e0000}-\u{e007f}]/u.exec(i === 0 ? l.replace(/^﻿/, "") : l);
-        if (m) out.push({ line: i + 1, snippet: snippetOf(l, m.index), severity: /[‪-‮⁦-⁩]/.test(m[0]) ? "high" : "medium" });
+        const m = /[\u{202a}-\u{202e}\u{2066}-\u{2069}]|[\u{200b}-\u{200f}\u{2028}\u{2029}\u{2060}\u{2064}\u{feff}]|[\u{e0000}-\u{e007f}]/u.exec(i === 0 ? l.replace(/^\u{feff}/u, "") : l);
+        if (m) out.push({ line: i + 1, snippet: snippetOf(l, m.index), severity: /[\u{202a}-\u{202e}\u{2066}-\u{2069}]/u.test(m[0]) ? "high" : "medium" });
       });
       return out;
     },
@@ -392,16 +755,19 @@ export const RULES = [
   {
     id: "remote-dependency", severity: "medium", title: "Dependency from a URL, git repo or unusual registry",
     why: "Packages normally come from the npm registry. A dependency pulled from a git address or a web URL, a custom registry in .npmrc, or lockfile entries resolved from other hosts bypass the registry's checks and can change without a version bump.",
-    docs: [{ title: "package.json dependencies", url: "https://docs.npmjs.com/cli/v10/configuring-npm/package-json#dependencies" }, { title: ".npmrc", url: "https://docs.npmjs.com/cli/v10/configuring-npm/npmrc" }, { title: "Socket research", url: SOURCES[3].url }],
+    docs: [{ title: "package.json dependencies", url: "https://docs.npmjs.com/cli/v10/configuring-npm/package-json#dependencies" }, { title: ".npmrc", url: "https://docs.npmjs.com/cli/v10/configuring-npm/npmrc" }, cite("socket", "Socket research")],
     check(file) {
       const out = [];
       if (file.kind === "pkg") {
-        const pkg = parseJson(file.text);
+        const parsed = parseWithLines(file.text); const pkg = parsed && parsed.value;
         for (const sec of ["dependencies", "devDependencies", "optionalDependencies"]) {
-          for (const [name, spec] of Object.entries((pkg && pkg[sec]) || {})) {
+          const deps = pkg && pkg[sec];
+          if (!deps || typeof deps !== "object") continue;
+          for (const [name, spec] of Object.entries(deps)) {
+            if (out.length >= LIMITS.maxPerRuleFile) break;
             if (typeof spec !== "string") continue;
             if (/^(git(\+\w+)?:|github:|gitlab:|bitbucket:|gist:|https?:|[\w.-]+\/[\w.-]+(#.*)?$)/i.test(spec))
-              out.push({ line: lineOfText(file.lines, `"${name}"`), snippet: clean(`"${name}": "${spec}"`), severity: /^http:/i.test(spec) ? "high" : "medium", detail: `${sec} entry is not from the npm registry` });
+              out.push({ line: lineIn(file, parsed, deps, name), snippet: clean(`"${name}": "${spec}"`).slice(0, LIMITS.snippet), severity: /^http:/i.test(spec) ? "high" : "medium", detail: `${sec} entry is not from the npm registry` });
           }
         }
       } else if (file.kind === "rc") {
@@ -422,14 +788,17 @@ export const RULES = [
   {
     id: "typosquat-name", severity: "medium", title: "Dependency name close to a popular package",
     why: "Attackers publish packages whose names differ from a famous one by a letter, a dash or a swapped character, hoping you install the wrong one. This uses a small built-in list, so it only catches near-misses of well-known names. Check that the name is the one you meant.",
-    docs: [{ title: "Socket research", url: SOURCES[3].url }, { title: "npm package page", url: "https://www.npmjs.com/" }],
+    docs: [cite("socket", "Socket research"), { title: "SpellBound: defending against package typosquatting (Taylor et al., 2020)", url: "https://arxiv.org/abs/2003.03471" }],
     check(file) {
       if (file.kind !== "pkg") return [];
-      const pkg = parseJson(file.text); const out = [];
+      const parsed = parseWithLines(file.text); const pkg = parsed && parsed.value; const out = [];
       for (const sec of ["dependencies", "devDependencies", "optionalDependencies"]) {
-        for (const name of Object.keys((pkg && pkg[sec]) || {})) {
+        const deps = pkg && pkg[sec];
+        if (!deps || typeof deps !== "object") continue;
+        for (const name of Object.keys(deps).slice(0, 1000)) { // a real package.json has a few hundred at most
+          if (out.length >= LIMITS.maxPerRuleFile) break;
           const near = nearPopular(name);
-          if (near) out.push({ line: lineOfText(file.lines, `"${name}"`), snippet: clean(`"${name}" (looks like "${near}")`), detail: `${sec} entry` });
+          if (near) out.push({ line: lineIn(file, parsed, deps, name), snippet: clean(`"${name}" (looks like "${near}")`).slice(0, LIMITS.snippet), detail: `${sec} entry` });
         }
       }
       return out;
@@ -437,38 +806,145 @@ export const RULES = [
   },
   {
     id: "binary-file", severity: "high", title: "Executable or disguised binary committed",
-    why: "A take-home project is source code. Executables, installers, scripts for Windows, native libraries, or an image or font file that is really an executable (Trend reports payloads bundled as fake fonts and images) have no place in one.",
-    docs: [{ title: "Trend research", url: SOURCES[1].url }, { title: "Elastic research", url: SOURCES[2].url }],
+    why: "A take-home project is source code. Executables, installers, scripts for Windows, native libraries, compiled Python files (ReversingLabs found the downloader in both an __init__.py and its .pyc), or an image or font file that is really an executable (Trend reports payloads bundled as fake fonts and images) have no place in one.",
+    docs: [cite("trend", "Trend research"), cite("elastic", "Elastic research"), cite("rl", "ReversingLabs: Python tests")],
     check(file) {
       const e = ext(file.path), h = file.head || [];
+      if ((e === "pyc" || e === "pyo") && !isVendor(file.path)) return [{ line: 0, snippet: clean(file.path), severity: "medium", detail: "compiled Python: it can differ from the .py next to it, and it cannot be read" }];
       const magic = (h[0] === 0x4d && h[1] === 0x5a) ? "Windows executable (MZ)" : (h[0] === 0x7f && h[1] === 0x45 && h[2] === 0x4c && h[3] === 0x46) ? "Linux executable (ELF)" :
         ([0xfe, 0xca, 0xcf].includes(h[0]) && [0xed, 0xfa, 0xbe].includes(h[1]) && [0xfa, 0xed, 0xce, 0xfe, 0xba].includes(h[2])) ? "macOS executable (Mach-O)" : "";
       if (magic && (DISGUISE_EXT.has(e) || !BIN_EXEC.has(e))) return [{ line: 0, snippet: clean(`${file.path}: contents are a ${magic}`), detail: "file name and contents do not match" }];
-      if (BIN_EXEC.has(e) && !["sh", "bat", "cmd", "ps1"].includes(e)) return [{ line: 0, snippet: clean(file.path), severity: e === "node" ? "medium" : "high", detail: `.${e} file` }];
+      if (BIN_EXEC.has(e) && !["sh", "bat", "cmd", "ps1"].includes(e)) return [{ line: 0, snippet: clean(file.path), detail: `.${e} file` }];
       if (e === "node") return [{ line: 0, snippet: clean(file.path), severity: "medium", detail: "native Node addon" }];
       if (["bat", "cmd", "ps1"].includes(e) && !isVendor(file.path)) return [{ line: 0, snippet: clean(file.path), severity: "medium", detail: `${e} script (read it before running)` }];
       return [];
     },
   },
   {
+    id: "disguised-asset", severity: "high", title: "Image or font file that is really text or code",
+    why: "A real PNG, JPEG, WOFF or TTF file starts with that format's signature bytes. A fake-interview repo documented by OpenSourceMalware and SEAL ran node public/fonts/fa-brands-regular.woff2 from a VS Code task: the \"font\" was obfuscated JavaScript. This flags image and font files whose contents are text (they are then scanned as code, so other findings may point inside them) and any command that runs an image, font or stylesheet with node.",
+    docs: [cite("osm-font", "OpenSourceMalware: fake font"), cite("seal", "SEAL report"), cite("trend", "Trend research")],
+    check(file) {
+      if (file.disguised) return [{ line: 0, snippet: clean(`${file.path}: starts with ${JSON.stringify(String.fromCharCode(...Array.from(file.head || []).slice(0, 24)))}`), detail: `named .${ext(file.path)} but the contents are text` }];
+      // require() runs any file whose extension Node doesn't know as JavaScript: require("../lib/fonts.dat"). Not from .jsx
+      // or .tsx, which a bundler compiles: its loaders decide what a .data file is (next.config.js), and the file is still
+      // read as a script.
+      const from = typeof file.runs === "string" && file.runs.startsWith("require ") && !/\.[jt]sx$/.test(file.runs) ? file.runs.slice(8) : "";
+      const named = from && base(file.lpath).includes(".") && !JS_EXT.has(ext(file.lpath)) ? [{ line: 0, snippet: clean(`${file.path}: loaded by ${from}`), detail: `named .${ext(file.path)}, but require() runs it as JavaScript` }] : [];
+      if (!["pkg", "vscode", "shell", "script", "config", "devcontainer", "ci", "doc", "gitmeta"].includes(file.kind)) return named;
+      return named.concat(lineScan(file, /(?<![\w@.\/\\-])(?:node|nodemon|bun|deno run)\s+(?:-[-\w=]{1,64}\s+){0,8}["']?[\w@.\/\\-]{0,200}\.(?:woff2?|ttf|otf|eot|png|jpe?g|gif|ico|bmp|webp|svg|css|map)\b/i,
+        () => ({ detail: "runs an image, font or stylesheet as a program", ...(file.kind === "doc" ? { severity: "medium" } : {}) })));
+    },
+  },
+  {
     id: "svg-comment-payload", severity: "medium", title: "Large encoded comment inside an image file",
     why: "Elastic documented fake take-home repos that split a payload into base64 fragments inside HTML comments in SVG files. A real SVG icon almost never has a long comment of encoded text.",
-    docs: [{ title: "Elastic research", url: SOURCES[2].url }],
+    docs: [cite("elastic", "Elastic research")],
     check(file) {
-      if (ext(file.path) !== "svg") return [];
+      if (ext(file.lpath) !== "svg") return [];
       const out = [];
       file.lines.forEach((l, i) => { if (out.length < LIMITS.maxPerRuleFile && /<!--[^>]{0,40}?[A-Za-z0-9+\/=]{150,}/.test(l)) out.push({ line: i + 1, snippet: snippetOf(l, l.indexOf("<!--")) }); });
       return out;
     },
   },
   {
-    id: "symlink", severity: "medium", title: "Symbolic link",
-    why: "A symbolic link makes one path show the contents of another, possibly outside the repository, and this check does not follow it. A link named .vscode, .devcontainer or .github, or one that points at a startup file, can hide the files the other rules look for.",
+    id: "encoded-url", severity: "medium", title: "Web address hidden as base64 or hex",
+    why: "Loaders keep the address of their next stage encoded so it does not show up when you skim the code or search for http. NVISO found fake-interview repos with a base64 value in server/config/.config.env, dressed up as an API key, that decodes to a JSON storage URL holding the payload. Honest projects have no reason to encode a URL. The decoded address is shown so you can see where it points.",
+    docs: [cite("nviso", "NVISO: JSON storage")],
+    check(file) {
+      if (file.kind === "lock" || file.kind === "doc" || (file.kind === "other" && !/\.(json|ya?ml|toml|ini|cfg|html?)$/.test(file.lpath))) return [];
+      const out = [];
+      const g = new RegExp(ENCODED_URL.source, "g");
+      for (let i = 0; i < file.lines.length && out.length < LIMITS.maxPerRuleFile; i++) {
+        for (const m of file.lines[i].matchAll(g)) {
+          const url = decodeUrl(m[0]);
+          if (!url) continue;
+          out.push({ line: i + 1, snippet: snippetOf(file.lines[i], m.index), detail: `decodes to ${clean(url).slice(0, 100)}`,
+            ...(runsStrings(file.text) || file.kind === "config" || SUSPECT_HOSTS.test(url) ? { severity: "high" } : {}) });
+          break;
+        }
+      }
+      return out;
+    },
+  },
+  {
+    id: "ip-address-endpoint", severity: "medium", title: "Code contacts a bare public IP address",
+    why: "Real services are reached by name. Unit 42 and ESET report the BeaverTail and InvisibleFerret stages of these campaigns talking to a bare IP address, usually on port 1224, 1244 or 1245; those ports are rated high. Addresses on your own machine, your local network and documentation ranges are not flagged.",
+    docs: [cite("unit42-2024", "Unit 42 (2024)"), cite("unit42-2023", "Unit 42 (2023)"), cite("eset", "ESET research")],
+    check(file) {
+      const kinds = ["script", "config", "shell", "env", "pkg", "vscode", "devcontainer", "rc"];
+      if (!kinds.includes(file.kind) && !/\.(json|ya?ml|toml|ini|cfg)$/.test(file.lpath)) return [];
+      const out = [];
+      for (let i = 0; i < file.lines.length && out.length < LIMITS.maxPerRuleFile; i++) {
+        const l = file.lines[i]; if (l.length > 20_000) continue;
+        const m = IP_URL.exec(l);
+        if (!m) continue;
+        const ip = m[1] || m[3], port = m[2] || m[4];
+        if (!publicIPv4(ip)) continue;
+        const known = ["1224", "1244", "1245"].includes(port);
+        out.push({ line: i + 1, snippet: snippetOf(l, m.index), detail: `${ip}${port ? ":" + port : ""}${known ? " (a port these campaigns use)" : ""}`, ...(file.kind === "config" || known ? { severity: "high" } : {}) });
+      }
+      return out;
+    },
+  },
+  {
+    id: "wallet-and-browser-data", severity: "high", title: "Reads crypto wallets or saved browser passwords",
+    why: "Code that names crypto-wallet browser extensions (MetaMask, Phantom, Coinbase and others, by their extension IDs), Chrome's or Brave's Login Data file, Firefox's logins.json, the macOS login keychain or a Solana key file is looking for things to steal. Unit 42 lists the wallet extensions BeaverTail searches for and Socket shows the same paths in a malicious npm package. A take-home project has no reason to touch any of them.",
+    docs: [cite("unit42-2023", "Unit 42: BeaverTail wallet list"), cite("socket-npm", "Socket: malicious npm package"), cite("eset", "ESET research")],
+    check(file) {
+      if (!isCodeKind(file.kind) && file.kind !== "env") return [];
+      return lineScan(file, stealer, (m) => ({ detail: `mentions ${clean(m[0]).slice(0, 60)}` }), WEB_STORE);
+    },
+  },
+  {
+    id: "git-hooks", severity: "high", title: "Git hooks and git settings that run commands",
+    why: "Git runs hook scripts on commit and checkout, and some git settings name a program git starts by itself (core.fsmonitor runs on every git status, including the one your shell prompt or editor runs). A clone never brings these, but git config core.hooksPath points git at a folder in the repo instead: OpenSourceMalware reports fake-interview repos hiding their loader in .githooks/pre-commit and post-checkout that way, so it runs the first time you commit your solution. A zip or folder that comes with its own .git folder can carry the settings and hooks directly, and so can a git folder committed under another name (a bare repository with HEAD, config, objects and refs, which git uses when it runs inside it or a .git file points to it). Husky's .husky folder is not flagged here (a script that installs it is reported as a low finding); read any hook before you commit.",
+    docs: [cite("osm-hooks", "OpenSourceMalware: git hooks"), { title: "githooks", url: "https://git-scm.com/docs/githooks" }, { title: "git config: core.fsmonitor", url: "https://git-scm.com/docs/git-config#Documentation/git-config.txt-corefsmonitor" }],
+    check(file) {
+      const out = [];
+      if (file.kind === "gitmeta" || file.gitmeta) {
+        const b = base(file.lpath), at = file.path.lastIndexOf("/"), dir = at < 0 ? "" : file.path.slice(0, at);
+        // git worktrees and submodules use a .git file that points into a real .git folder (and a worktree's commondir
+        // points back to it); anywhere else is a git folder of the repo's choosing, stored as ordinary files.
+        if (b === ".git" || b === "commondir") {
+          for (let i = 0; i < Math.min(file.lines.length, 20); i++) {
+            const l = file.lines[i].slice(0, LIMITS.maxNameLength), m = b === ".git" ? /^\s*gitdir\s*:(.*)$/i.exec(l) : l.trim() ? [l, l] : null;
+            if (!m) continue;
+            const to = resolvePointer(dir, m[1].trim());
+            return intoGitFolder(to) ? [] : [{ line: i + 1, snippet: snippetOf(file.lines[i], 0), detail: `${b === ".git" ? "this .git file points git at" : "git takes its config and hooks from"} ${clean(to || ".").slice(0, 200)}, not a .git folder; git then runs that folder's config and hooks` }];
+          }
+          return [];
+        }
+        const inside = isGitDir(dir.toLowerCase());
+        const note = inside ? "" : `; ${dir ? clean(dir).slice(0, 200) : "the top folder"} is a git folder stored as ordinary files, which git uses when it runs there or a .git file points to it`;
+        if (/(^|\/)hooks\/[^/]+$/.test(file.lpath)) return b.endsWith(".sample") ? [] : [{ line: 0, snippet: clean(file.path), detail: `git runs this hook (git commit, checkout or merge)${note}` }];
+        return gitConfigHits(file, note);
+      }
+      if (/(^|\/)\.git-?hooks\/[^/]+$/.test(file.lpath) && /^(pre|post|prepare|commit|applypatch|update|push|reference|fsmonitor|sendemail|p4)-?[\w-]*$/.test(base(file.lpath)))
+        out.push({ line: 0, snippet: clean(file.path), severity: "medium", detail: "hook script: git runs it if core.hooksPath points at this folder" });
+      if (file.kind !== "lock" && file.kind !== "other")
+        out.push(...lineScan(file, /\bcore\.hooks[Pp]ath\b/, () => (file.kind === "doc" ? { severity: "medium", detail: "documentation asks you to set it" } : { detail: "sets git's hook folder to one in the repo" })));
+      return out;
+    },
+  },
+  {
+    id: "symlink", severity: "medium", title: "Symbolic or hard link",
+    why: "A symbolic link makes one path show the contents of another, possibly outside the repository, and this check does not follow it. A link named .vscode, .devcontainer or .github, or one that points at a startup file, can hide the files the other rules look for. A link inside a .git folder (or a git folder stored under another name) is followed by git: .git/hooks pointing at a folder of scripts, or .git/config pointing at an innocent-looking file, makes git run them.",
     docs: [{ title: "Git: symbolic links", url: "https://git-scm.com/docs/git-config#Documentation/git-config.txt-coresymlinks" }],
     check(file) {
       if (file.symlink === undefined) return [];
-      const watched = /(^|\/)(\.vscode|\.devcontainer|\.github|\.husky|\.npmrc|\.yarnrc(\.ya?ml)?|package\.json|[^/]*\.config\.[cm]?[jt]s)$/.test(file.path);
-      return [{ line: 0, snippet: clean(file.path + (file.symlink ? " -> " + file.symlink : "")), severity: watched ? "high" : "medium", detail: "symbolic link, not followed or read" }];
+      const ingit = isGitDir(file.lpath) || !!file.gitmeta; // git follows links in its own folder: config, hooks
+      const watched = ingit || /(^|\/)(\.git|\.vscode|\.devcontainer|\.github|\.husky|\.npmrc|\.yarnrc(\.ya?ml)?|package\.json|[^/]*\.config\.[cm]?[jt]s)$/.test(file.lpath);
+      return [{ line: 0, snippet: clean(file.path + (file.symlink ? " -> " + file.symlink : "")), severity: watched ? "high" : "medium", detail: (file.hardlink ? "hard link in the archive, not followed or read" : "symbolic link, not followed or read") + (ingit ? "; it is inside a git folder, and git follows it to config or hooks it then runs" : "") }];
+    },
+  },
+  {
+    id: "archive-path-escape", severity: "high", title: "Archive entry that writes outside the folder",
+    why: "An entry in a zip or tar file whose name starts with / or climbs up with ../ makes some unpacking tools write files outside the folder you chose, for example over a shell startup file (the Zip Slip attack). A zip entry whose two name records disagree is the same trick aimed at a scanner: one unzipper writes the name this check read, another writes the other one. A take-home archive has no reason to contain either. It was not read; unpack the archive only with a tool that refuses such paths, or not at all.",
+    docs: [{ title: "Snyk: Zip Slip", url: "https://security.snyk.io/research/zip-slip-vulnerability" }],
+    check(file) {
+      if (file.unsafe === undefined) return [];
+      return [{ line: 0, snippet: clean(file.unsafe), detail: "archive entry name is absolute, climbs out with .., is too long, or differs between the zip's name records" }];
     },
   },
   {
@@ -476,20 +952,29 @@ export const RULES = [
     why: "package.json, .vscode/tasks.json, .vscode/settings.json and dev container files are read by npm, VS Code and Docker tooling, which are more forgiving than this check (comments, trailing commas) or differ in small ways. If a file will not parse here, the checks that depend on it may have missed something: read it by hand.",
     docs: [{ title: "VS Code: JSON with comments", url: "https://code.visualstudio.com/docs/languages/json#_json-with-comments" }],
     check(file) {
-      const watched = file.kind === "pkg" || file.kind === "devcontainer" || (file.kind === "vscode" && /(tasks|settings)\.json$/.test(file.path));
+      const watched = file.kind === "pkg" || file.kind === "devcontainer" || (file.kind === "vscode" && /((tasks|settings)\.json|\.code-workspace)$/.test(file.lpath));
       if (!watched || !file.text.trim() || parseWithLines(file.text)) return [];
       return [{ line: 1, snippet: snippetOf(file.lines[0] || "", 0), detail: "could not be parsed as JSON or JSON with comments" }];
     },
   },
   {
+    id: "oversized-setup-file", severity: "high", title: "Setup file too large to check",
+    why: "package.json, VS Code task and settings files, dev container files and git config are read in full by npm, VS Code and git, however large they are. A setup file bigger than this check's read limit is either generated by mistake or padded on purpose to push something past a scanner. Only its first part was checked: open it in a plain text viewer, not in VS Code, and look at the end.",
+    docs: [{ title: "VS Code tasks", url: "https://code.visualstudio.com/docs/editor/tasks" }, { title: "npm scripts", url: "https://docs.npmjs.com/cli/v10/using-npm/scripts" }],
+    check(file) {
+      if (!file.oversized) return [];
+      return [{ line: 0, snippet: clean(`${file.path} (${Math.round(file.size / 1000)} KB)`), detail: `larger than the ${Math.round(LIMITS.maxTextBytes / 1000)} KB read limit; only the start was checked` }];
+    },
+  },
+  {
     id: "committed-dependencies", severity: "high", title: "node_modules present (dependency code)",
-    why: "A take-home project should not carry its installed dependencies. Code in a node_modules folder that came with the repo runs when the project loads it, like any other code, and is easy to overlook. A folder or command line scan cannot tell this from your own earlier npm install, so it is rated lower unless package.json points into it. Only the files the project's scripts and entry files load are read here.",
-    docs: [{ title: "Socket research", url: SOURCES[3].url }],
+    why: "A take-home project should not carry its installed dependencies. Code in a node_modules folder that came with the repo runs when the project loads it, like any other code, and is easy to overlook. A folder scan cannot tell this from your own earlier npm install, so it is rated lower there unless package.json points into it. Only the files the project's scripts and entry files load are read.",
+    docs: [cite("socket", "Socket research")],
     check(file) {
       if (!file.vendorDir) return [];
       const d = file.vendorDir;
       const snippet = clean(`${file.path} (${d.count} file${d.count === 1 ? "" : "s"})`);
-      // Fetched from GitHub it really is committed. In a folder you cannot tell that from your own npm install.
+      // From GitHub or an archive it really is committed. In a folder you cannot tell that from your own npm install.
       if (d.committed) return [{ line: 0, snippet, detail: `committed node_modules directory present (${d.count} files); ${d.read} read` }];
       return [{ line: 0, snippet, severity: d.scripted ? "high" : "medium",
         detail: `node_modules folder present (${d.count} files); ${d.read} read. If this came from the repo itself rather than your own npm install, treat as high${d.scripted ? "; package.json scripts, main or bin point into it" : ""}` }];
@@ -497,11 +982,11 @@ export const RULES = [
   },
   {
     id: "git-settings", severity: "low", title: "Git settings that can change what you receive",
-    why: "A .gitattributes filter or a .gitmodules submodule pulls code from elsewhere or runs a command when files are checked out. Plain git clone does not run repo code, but a later submodule update or checkout can fetch from the listed URL.",
+    why: "A .gitattributes filter or a .gitmodules submodule pulls code from elsewhere or runs a command when files are checked out. Plain git clone does not run repo code, but a later submodule update or checkout can fetch from the listed URL. Git LFS filters are common and not flagged.",
     docs: [{ title: "gitattributes", url: "https://git-scm.com/docs/gitattributes" }, { title: "gitmodules", url: "https://git-scm.com/docs/gitmodules" }],
     check(file) {
-      const b = base(file.path);
-      if (b === ".gitattributes") return lineScan(file, /\b(filter|diff|merge)=\S+/);
+      const b = base(file.lpath);
+      if (b === ".gitattributes") return lineScan(file, /\b(filter|diff|merge)=(?!lfs\b)\S+/);
       if (b === ".gitmodules") return lineScan(file, /^\s*url\s*=/);
       return [];
     },
@@ -517,15 +1002,15 @@ function lev(a, b) {
     d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[a.length][b.length];
 }
+const POPULAR_SET = new Set(POPULAR), POPULAR_FLAT = POPULAR.filter((p) => p.length >= 5).map((p) => [p, p.replace(/[-_.]/g, "")]);
 export function nearPopular(name) {
   const n = name.toLowerCase();
-  if (POPULAR.includes(n) || NEIGHBOURS.has(n) || n.startsWith("@")) return null;
+  if (POPULAR_SET.has(n) || NEIGHBOURS.has(n) || n.startsWith("@") || n.length > 60) return null;
   const flat = n.replace(/[-_.]/g, "");
-  for (const p of POPULAR) {
-    if (p.length < 5) continue;
-    if (flat === p.replace(/[-_.]/g, "")) return p;
+  for (const [p, pf] of POPULAR_FLAT) {
+    if (flat === pf) return p;
     const lim = p.length >= 9 ? 2 : 1;
-    if (Math.abs(p.length - n.length) <= lim && lev(n, p) <= lim && n[0] === p[0]) return p;
+    if (n[0] === p[0] && Math.abs(p.length - n.length) <= lim && lev(n, p) <= lim) return p;
   }
   return null;
 }
@@ -533,17 +1018,26 @@ export function nearPopular(name) {
 export function makeFile(path, text, size, head, extra = {}) {
   let kind = classify(path);
   if (extra.vendor) kind = JS_EXT.has(ext(path)) ? "script" : "other";
-  return { path, kind, size: size ?? (text ? text.length : 0), head, text: text ?? "", lines: text == null ? [] : text.split(/\r\n|\r|\n/), ...extra };
+  if (extra.disguised || extra.runs) kind = !extra.disguised && extra.runs === "package.json sh" ? "shell" : "script"; // runs: Node runs or loads it as code (#! node, node <path>, main, bin, require), or a shell does (sh x)
+  if (extra.gitmeta && kind === "other") kind = "gitmeta"; // config and hooks of a git folder outside .git (gitFolders)
+  return { path, lpath: path.toLowerCase(), kind, size: size ?? (text ? text.length : 0), head, text: text ?? "", lines: text == null ? [] : text.split(/\r\n|\r|\n/), ...extra };
 }
 
 // files: [{path, text?, size?, head?: number[]}]. text omitted for files that were not read.
-// Special entries: {path, vendor: true, text} is a committed node_modules file the project loads (scanned as code);
-// {path, vendorDir: {count, read}} reports a committed node_modules directory; {path, symlink: target} reports a symlink.
+// Special entries: {path, vendor: true, text} is a node_modules file the project loads (scanned as code);
+// {path, vendorDir: {count, read, committed, scripted}} reports a node_modules directory; {path, symlink: target} reports a
+// link; {path, unsafe: rawName} is an archive entry with an unsafe path; {path, disguised: true, text} is an image or
+// font file whose contents are text (scanned as code); {path, oversized: true, size, text} is a setup file of which only
+// the start was read; {path, symlink, hardlink: true} is a hard link in an archive; {path, gitmeta: true, text} is the
+// config, commondir or hook file of a git folder stored outside .git (see gitFolders).
 export function scanFiles(files, rules = RULES) {
   const findings = [];
   for (const f of files) {
-    if (isVendor(f.path) && !f.vendor && !f.vendorDir) continue;
-    const file = makeFile(f.path, f.text, f.size, f.head, { ...(f.vendor ? { vendor: true } : {}), ...(f.vendorDir ? { vendorDir: f.vendorDir } : {}), ...(f.symlink !== undefined ? { symlink: f.symlink } : {}) });
+    if (isVendor(f.path) && !f.vendor && !f.vendorDir && f.unsafe === undefined) continue;
+    const extra = {};
+    for (const k of ["vendor", "vendorDir", "disguised", "oversized", "hardlink", "gitmeta", "runs"]) if (f[k]) extra[k] = f[k];
+    for (const k of ["symlink", "unsafe"]) if (f[k] !== undefined) extra[k] = f[k];
+    const file = makeFile(f.path, f.text, f.size, f.head, extra);
     for (const rule of rules) {
       let hits = [];
       try { hits = rule.check(file) || []; } catch { hits = []; }
@@ -555,28 +1049,41 @@ export function scanFiles(files, rules = RULES) {
   return findings;
 }
 
-// coverage: { read, total, skipped: [{path, reason}], truncated: [{path, reason}], mode?: "github" | "folder" }.
-// "skipped" and "truncated" are files the rules care about that were not read in full; any of them makes the result incomplete.
-export function coverageOf({ read = 0, total = 0, skipped = [], truncated = [], mode = "folder" } = {}) {
-  const notRead = Math.max(0, total - read);
-  return { read, total, notRead, skipped, truncated, mode, incomplete: skipped.length > 0 || truncated.length > 0 || read === 0 };
+// coverage: { read, total, skipped: [{path, reason, deliberate?}], truncated: [{path, reason}], mode?: "folder" | "archive" | "github" }.
+// "github" is the web page's partial read through the GitHub API; "archive" is a whole archive (including a GitHub
+// tarball fetched by the command line). "skipped" and "truncated" are files that were not read in full; any of them
+// makes the result incomplete, except skips marked deliberate: paths you excluded, links and unsafe archive entries
+// (each reported as a finding) and git's object store.
+// byHead: files checked only by their first bytes (images, fonts, binaries): counted as read, and said separately.
+// notFully: how many files or scripts were not fully read, the count each not-read entry stands for (an entry for a
+// group, such as a node_modules folder, says how many files it holds) plus each file cut short. Deliberate entries
+// (links not followed, --exclude, git's own data) are not counted, and a scan is Incomplete when notFully is above 0.
+export function coverageOf({ read = 0, total = 0, skipped = [], truncated = [], mode = "folder", byHead = 0 } = {}) {
+  const notFully = skipped.reduce((n, s) => n + (s.deliberate ? 0 : s.count ?? 1), 0) + truncated.length;
+  const onPurpose = skipped.filter((s) => s.deliberate && s.inTotal).length; // links and unsafe names: in the total, not read
+  return { read, total, byHead, skipped, truncated, mode, notFully, onPurpose, incomplete: notFully > 0 || read === 0 };
 }
-export function verdict(findings, cov) {
+// The page's GitHub path reads a sample. This is the not-read entry for every other file in the tree (node_modules has
+// entries of its own), so the scan is Incomplete and says how many were left; null when the sample was the whole tree.
+export function unsampled(paths, read, listed) {
+  const rest = paths.filter((p) => !read.has(p) && !listed.has(p) && !isVendor(p)).length;
+  return rest ? { path: "(the other files)", count: rest, reason: `sample only: ${rest} file${rest === 1 ? " was" : "s were"} not fetched. The page reads setup, config and entry files (up to ${LIMITS.githubMaxFiles}, plus up to ${LIMITS.githubTargetFiles} that scripts run and ${LIMITS.githubVendorFiles} in node_modules); clone the repo and use the folder option or the command line to read every file` } : null;
+}
+// hint: added after "rules" (the command line passes " (--list-rules)").
+export function verdict(findings, cov, { hint = "" } = {}) {
   const n = findings.length;
   const high = findings.filter((f) => f.severity === "high").length;
   const c = cov && "incomplete" in cov ? cov : cov ? coverageOf(cov) : null;
-  const part = c ? [c.skipped.length && `${c.skipped.length} file${c.skipped.length === 1 ? " was" : "s were"} skipped`, c.truncated.length && `${c.truncated.length} ${c.truncated.length === 1 ? "was" : "were"} cut short`].filter(Boolean).join(" and ") : "";
-  const scope = c ? ` in the ${c.read} file${c.read === 1 ? "" : "s"} read${c.notRead ? `; ${c.notRead} file${c.notRead === 1 ? " was" : "s were"} not read` : ""}` : "";
+  const inc = c && c.incomplete;
   const how = c && c.mode === "github" ? " From GitHub only setup, config and entry files are read; clone the repo and use the folder option to check every file." : "";
-  const caveat = c && c.incomplete ? ` Some files the checks care about were not read in full${part ? " (" + part + ")" : ""}; they are listed below, so this covers less than the whole repo.` : "";
-  if (!n) {
-    const head = !c ? "Nothing from this list found. That is not a guarantee."
-      : c.incomplete ? `Incomplete: nothing found${scope}${c.read === 0 ? " (no text files could be read)" : ""}. That is not a guarantee.`
-      : `Nothing from this list found${scope}. That is not a guarantee.`;
-    return { level: c && c.incomplete ? "partial" : "none", headline: head, body: "The rules look for known tricks, not every possible one. Run unknown code only in a disposable VM or container with no credentials." + caveat + how };
-  }
-  return { level: high ? "high" : "medium", headline: `Found ${n} thing${n === 1 ? "" : "s"} to look at${high ? `, ${high} of them high priority` : ""}.${c && c.incomplete ? ` Incomplete: ${c.read} file${c.read === 1 ? "" : "s"} read, ${c.notRead} not read.` : ""}`,
-    body: "A finding is a reason to read that code, not proof of malware. Do not run npm install, npm run or open the folder in an editor until you have read the listed files." + caveat + how };
+  const lead = !inc ? "" : c.mode === "github" ? `Sample only: read ${c.read} of ${c.total} files; Incomplete. ` : "Incomplete. ";
+  const incomplete = !inc ? "" : c.notFully
+    ? `Incomplete: ${c.notFully} ${c.notFully === 1 ? "file or script was" : "files or scripts were"} not fully read (listed below). Read them yourself before running anything.`
+    : "Incomplete: no file could be read. Read the files yourself before running anything.";
+  if (!n) return { level: inc ? "partial" : "none", headline: `${lead}None of the ${RULES.length} rules matched${hint}${c ? ` in the ${c.read} file${c.read === 1 ? "" : "s"} read` : ""}. That is not a guarantee.`,
+    body: "The rules look for known tricks, not every possible one. Run unknown code only in a disposable VM or container with no credentials." + how, incomplete };
+  return { level: high ? "high" : "medium", headline: `${lead}Found ${n} thing${n === 1 ? "" : "s"} to look at${high ? `, ${high} of them high priority` : ""}.`,
+    body: "A finding is a reason to read that code, not proof of malware. Do not run npm install, npm run or open the folder in an editor until you have read the listed files." + how, incomplete };
 }
 
 // ---- node_modules that is committed to the repo
@@ -587,7 +1094,7 @@ export function nodeModulesDirs(paths) {
   for (const p of paths) { const m = NODE_ROOT.exec(p); if (m) by.set(m[0], (by.get(m[0]) || 0) + 1); }
   return [...by].map(([dir, count]) => ({ dir, count }));
 }
-const BARE = /(?:\brequire\s*\(\s*|\bimport\s*\(\s*|\bfrom\s+|\bimport\s+)['"]([^'"\n]{1,200})['"]/g;
+const BARE = /(?:\brequire\s*\(\s*|\bimport\s*\(\s*|\bfrom\s+|\bimport\s+)['"]([^'"\n]+)['"]/g;
 const BUILTIN = new Set("assert buffer child_process cluster console crypto dns events fs http http2 https module net os path perf_hooks process querystring readline stream string_decoder timers tls tty url util v8 vm worker_threads zlib".split(" "));
 // Package roots in node_modules, built once per path list: Map("a/node_modules/name" -> [JS paths]). A file belongs to the
 // innermost package it sits in, so a package never lists the code of its own nested dependencies.
@@ -606,6 +1113,19 @@ function vendorIndex(allPaths) {
   }
   vendorIndexes.set(allPaths, idx);
   return idx;
+}
+// One package's files by the name an import gives them (x for x.js and x/index.js), and the files a bare import of the
+// package loads; built once per package, so many imports into one big package cost one pass over it.
+const pkgIndexes = new WeakMap();
+function pkgIndex(root, inPkg) {
+  let ix = pkgIndexes.get(inPkg);
+  if (ix) return ix;
+  const rel = (p) => p.slice(root.length), subs = new Map();
+  for (const p of inPkg) { const k = rel(p).replace(/\.[cm]?[jt]s$/, "").replace(/\/index$/, ""); (subs.get(k) || subs.set(k, []).get(k)).push(p); }
+  const main = inPkg.filter((p) => !rel(p).includes("/") || /^(lib|dist|src)\/index\.[cm]?js$/.test(rel(p)))
+    .sort((a, b) => (/^index\./.test(rel(b)) ? 1 : 0) - (/^index\./.test(rel(a)) ? 1 : 0) || a.localeCompare(b));
+  pkgIndexes.set(inPkg, (ix = { subs, main }));
+  return ix;
 }
 // node_modules files that the given files load (one level; call again with the files you read to go deeper).
 // files: [{path, text}], allPaths: every path in the repo (the same array each call), have: Set of paths already read.
@@ -626,10 +1146,7 @@ export function vendorCandidates(files, allPaths, have = new Set(), cap = LIMITS
         const root = (d ? d + "/" : "") + "node_modules/" + name + "/";
         const inPkg = idx.get(root);
         if (inPkg) {
-          const rel = (p) => p.slice(root.length);
-          const want = sub ? inPkg.filter((p) => rel(p).replace(/\.[cm]?[jt]s$/, "").replace(/\/index$/, "") === sub)
-            : inPkg.filter((p) => !rel(p).includes("/") || /^(lib|dist|src)\/index\.[cm]?js$/.test(rel(p)))
-              .sort((a, b) => (/^index\./.test(rel(b)) ? 1 : 0) - (/^index\./.test(rel(a)) ? 1 : 0) || a.localeCompare(b));
+          const want = sub ? pkgIndex(root, inPkg).subs.get(sub) || [] : pkgIndex(root, inPkg).main;
           for (const p of want.slice(0, 6)) if (!seen.has(p) && chosen.length < cap) { seen.add(p); chosen.push(p); }
           break;
         }
@@ -639,23 +1156,33 @@ export function vendorCandidates(files, allPaths, have = new Set(), cap = LIMITS
   }
   return chosen;
 }
-// True when a package.json script, main or bin names a file inside this node_modules directory.
-export function scriptsPointInto(files, dir) {
-  return files.some((f) => f.text && /(^|\/)package\.json$/.test(f.path) && scriptTargets(f.text, f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : "").some((t) => t.startsWith(dir + "/")));
+// The node_modules directories (as nodeModulesDirs names them) that a package.json script, main or bin points into.
+export function scriptedVendorDirs(files) {
+  const dirs = new Set();
+  for (const f of files) {
+    if (!f.text || !/(^|\/)package\.json$/.test(f.path.toLowerCase())) continue;
+    for (const t of scriptTargets(f.text, f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : "")) { const m = NODE_ROOT.exec(t); if (m) dirs.add(m[0]); }
+  }
+  return dirs;
 }
 
-// Which repo paths are worth reading. tree: [{path, size, type, mode?}]. Returns {fetch, binaries, symlinks, skipped, vendorDirs, total}.
+// Which repo paths are worth reading through the GitHub API (web page). tree: [{path, size, type, mode?}].
+// Returns {fetch, binaries, symlinks, skipped, oversized, vendorDirs, total}.
 export function pickFiles(tree, { maxFiles = LIMITS.githubMaxFiles, maxBytes = LIMITS.githubFileBytes } = {}) {
   const all = tree.filter((t) => t.type === "blob");
   const symlinks = all.filter((t) => t.mode === "120000").map((t) => t.path);
   const links = new Set(symlinks);
   const blobs = all.filter((t) => !isVendor(t.path) && !links.has(t.path));
+  const gitDirs = gitFolders(all.filter((t) => !isVendor(t.path)).map((t) => t.path));
+  const gitmeta = new Set(symlinks.filter((p) => inGitFolderDir(p, gitDirs)));
   const vendorDirs = nodeModulesDirs(all.map((t) => t.path).filter((p) => !inDir(p, ".git") || inDir(p, "node_modules")));
   const prio = (p) => {
     const k = classify(p), depth = p.split("/").length, b = base(p);
+    if (inGitFolder(p, gitDirs)) { gitmeta.add(p); return 0; }
     if (k === "vscode" || k === "devcontainer") return 0;
-    if (k === "pkg") return depth === 1 ? 1 : 3;
-    if (k === "rc" || b === ".gitattributes" || b === ".gitmodules") return 2;
+    if (k === "pkg" || k === "gyp") return depth === 1 ? 1 : 3;
+    if (k === "rc" || k === "env" || b === ".gitattributes" || b === ".gitmodules") return 2;
+    if (k === "shell" && isSetupPath(p)) return 2; // hook folders (.githooks, .husky): git runs them once core.hooksPath points there
     if (k === "config") return 4;
     if (k === "ci" && /\.ya?ml$/.test(p)) return 5;
     if (k === "script" && depth === 1) return 6;
@@ -666,30 +1193,469 @@ export function pickFiles(tree, { maxFiles = LIMITS.githubMaxFiles, maxBytes = L
     return -1;
   };
   const cand = blobs.map((t) => ({ ...t, p: prio(t.path) })).filter((t) => t.p >= 0).sort((a, b) => a.p - b.p || a.path.localeCompare(b.path));
-  const svgs = []; const fetch = []; const skipped = [];
+  const svgs = []; const fetch = []; const skipped = []; const oversized = [];
   for (const t of cand) {
     const cap = t.p === 7 ? LIMITS.maxTextBytes : maxBytes;
-    if (t.size > cap) { skipped.push({ path: t.path, reason: `too large to read (${Math.round(t.size / 1000)} KB, limit ${Math.round(cap / 1000)} KB)` }); continue; }
+    if (t.size > cap) {
+      skipped.push({ path: t.path, reason: `too large to read (${Math.round(t.size / 1000)} KB, limit ${Math.round(cap / 1000)} KB)` });
+      if (t.size > LIMITS.maxTextBytes && (isSetupPath(t.path) || gitmeta.has(t.path))) oversized.push({ path: t.path, size: t.size });
+      continue;
+    }
     if (t.p === 9) { if (svgs.length >= LIMITS.maxSvgs) { skipped.push({ path: t.path, reason: `more than ${LIMITS.maxSvgs} SVG files; the rest were not read` }); continue; } svgs.push(t.path); }
     if (fetch.length >= maxFiles) { skipped.push({ path: t.path, reason: `file budget reached (${maxFiles} files)` }); continue; }
     fetch.push(t.path);
   }
   const binaries = blobs.filter((t) => { const e = ext(t.path); return BIN_EXEC.has(e) || e === "node"; });
-  return { fetch, binaries, symlinks, skipped, vendorDirs, total: all.length };
+  return { fetch, binaries, symlinks, skipped, oversized, vendorDirs, gitmeta, total: all.length };
 }
 
 // Script files named in package.json: scripts (node server/index.js, nodemon app.js ...), main and bin.
-export function scriptTargets(pkgText, dir = "") {
+// any: every path Node is told to run, whatever its extension (node server, "main": "lib/index"), for the shared reader:
+// also what -r, --require or --import preloads (in NODE_OPTIONS too) and a script that starts with a path (./bin/www).
+const NODE_FLAGS = "(?:(?:-r|--require|--import|--loader|--experimental-loader|--env-file|-C|--conditions)\\s+[^\\s&;|]{1,200}\\s+|-[-\\w]{1,64}(?:=[^\\s&;|]{1,200})?\\s+){0,8}";
+const RUN_ANY = new RegExp(`(?:^|[\\s&;|])(?:node|nodemon|ts-node|tsx|bun|deno run)\\s+${NODE_FLAGS}['"]?([\\w@./+-]{1,200})`, "g");
+const RUN_CODE = new RegExp(`(?:^|[\\s&;|])(?:node|nodemon|ts-node|tsx|bun|deno run|python3?|sh|bash)\\s+${NODE_FLAGS}['"]?([\\w@./+-]{1,200}\\.(?:[cm]?js|ts|py|sh))`, "g");
+const PRELOAD = /(?:^|[\s'"=])(?:-r|--require|--import|--loader|--experimental-loader)(?:\s+|=)['"]?([\w@./-]{1,200})/g;
+const RUN_PATH = /(?:^|&&|\|\||[;|(])\s*(?:[A-Za-z_]\w*=\S*\s+){0,8}(\.\/[\w@./-]{1,200})/g;
+export function scriptTargets(pkgText, dir = "", any = false) {
   const pkg = parseJson(pkgText); const out = new Set();
-  const join = (p) => { p = String(p).replace(/^\.\//, ""); if (!p.includes("..") && !p.startsWith("/") && /\.(?:[cm]?js|ts|py|sh)$/.test(p)) out.add((dir ? dir + "/" : "") + p); };
+  const join = (p) => { p = String(p).replace(/^\.\//, "").replace(/\/+$/, ""); if (p && p !== "." && !p.includes("..") && !p.startsWith("/") && (any ? /^[\w@.-][\w@./+-]*$/.test(p) : /\.(?:[cm]?js|ts|py|sh)$/.test(p))) out.add((dir ? dir + "/" : "") + p); };
   for (const cmd of Object.values((pkg && pkg.scripts) || {})) {
     if (typeof cmd !== "string") continue;
-    for (const m of cmd.matchAll(/(?:^|[\s&;|])(?:node|nodemon|ts-node|tsx|bun|deno run|python3?|sh|bash)\s+(?:-[-\w=]+\s+)*([\w@./-]+\.(?:[cm]?js|ts|py|sh))/g)) join(m[1]);
+    for (const m of cmd.matchAll(any ? RUN_ANY : RUN_CODE)) join(m[1]);
+    if (any) for (const re of [PRELOAD, RUN_PATH]) for (const m of cmd.matchAll(re)) join(m[1]);
   }
   if (pkg && typeof pkg.main === "string") join(pkg.main);
   if (pkg && pkg.bin) for (const b of typeof pkg.bin === "string" ? [pkg.bin] : Object.values(pkg.bin)) if (typeof b === "string") join(b);
   return [...out];
 }
+
+// The commands of a package.json script: yields [words, op] for each, words with quotes removed, op the operator that
+// ends it ("|", "||", "&&", ";", "&", "(", ")" or ""; a line break counts as ";"). Splits on whitespace outside quotes
+// and on those operators; < and
+// > end a word too (a file descriptor number right before them, as in 2>, is dropped), and the word after a redirect is
+// marked by a STDIN entry before it when it is read (<, <>) or a STDOUT entry when it isn't (>, >>, >|, &>, <<). >&2, <&0,
+// >&- and 2>&1 copy or close a descriptor and name no file. Outside single quotes a backslash escapes a character the
+// shell treats specially and is kept before any other (lib\boot.dat), as cmd.exe, which npm uses on Windows, reads it as
+// a folder separator; find tries both. Linear, and yields one command at a time, so a long script never holds all its
+// words at once. mode "sh": a heredoc's body (the lines after the next line break, up to the delimiter line) is data, as
+// is a comment (# at the start of a word, to the end of the line), whose text is yielded as [[APART, text], ";"] to be
+// read on its own in mode "cmd", as cmd.exe runs it. mode "plain": a heredoc's body is read as commands, in case the
+// shell doesn't take << for a heredoc (${x:-<<EOF}, $[1<<2], ((x<<2)) in bash) or runs what $( ) holds in it. mode
+// "cmd": neither heredocs nor comments.
+const STDIN = Symbol("<"), STDOUT = Symbol(">"), APART = Symbol("apart"), SUB = Symbol("sub");
+const LEAD = new Set(["if", "elif", "while", "until", "for", "then", "do", "else", "!", "time", "{"]); // (( after these is arithmetic in bash
+const BUDGET = () => `reading the scripts would take more than ${LIMITS.scriptWork} times their length plus ${LIMITS.scriptWorkBase / 1024} KB (commands nested in commands): the rest was not read`;
+// A word that names a folder: after cd, pushd or chdir, and the value of -C, --chdir, --prefix, --cwd or --dir.
+const FOLDER_WORD = /(?:^|[\s;&|(`"'])(?:cd|pushd|chdir)(?:\s+-[LPe@n]+)*\s+(?:--\s+)?(?:"([^"\n]*)"|'([^'\n]*)'|([^\s;&|()<>`'"]+))|(?:^|\s)(?:-C|--chdir|--prefix|--cwd|--dir)(?:=|\s*)(?:"([^"\n]*)"|'([^'\n]*)'|([^\s;&|()<>`'"]+))/g;
+const PLAIN = /[^ \t\n\r'"\\<>&|;()]+/y, IN_DOUBLE = /[^"\\]+/y, IN_SINGLE = /[^']+/y, LINE_DOUBLE = /[^"\\\n]+/y, LINE_SINGLE = /[^'\n]+/y, FD = /[ \t]*(?:\d+-?|-)(?=[\s'"\\<>&|;()]|$)/y;
+const ESCAPED = /[\s'"\\<>&|;()$`*?[\]{}~#!=]/, ESCAPED_IN_DOUBLE = /[$`"\\]/;
+// marks (for lineLocal, in mode "plain"): a ' or " still open at a line break, or a ` … ` that is, is added to marks and
+// taken as a plain character, and reading goes on right after it (reads: how often on this line; past
+// LIMITS.maxLineMarks, marks.over is set and reading stops).
+export function* shellCommands(cmd, mode = "sh", marks = null) {
+  let words = [], w = null, q = "", qAt = 0, here = null, arith = 0, own = null, lead = true, timed = false, le = -1, reads = 0; const docs = [], apart = [], xs = []; // here: a << waiting for its word
+  // lead: every word so far is one after which (( starts arithmetic (if, while, !…, and time's options: timed); xs: the ${, $[ and ( open in them
+  const end = () => { if (w !== null) { words.push(w); timed = lead && (w === "time" || (timed && w[0] === "-")); lead &&= LEAD.has(w) || timed; if (here) docs.push([w, here, own]); here = null; } w = null; }; // time -p (( … ))
+  const run = (re, i) => { re.lastIndex = i; const m = re.exec(cmd); return m ? m[0] : ""; }; // a stretch of plain characters, taken at once
+  for (let i = 0; i < cmd.length; i++) {
+    const c = cmd[i];
+    if (q) {
+      if (marks && (c === "\n" || (c === "\\" && cmd[i + 1] === "\n"))) { if (++reads > LIMITS.maxLineMarks) return void (marks.over = true); marks.add(qAt); q = ""; w = ""; i = qAt; continue; } // open at a line break
+      const r = run(q === '"' ? (marks ? LINE_DOUBLE : IN_DOUBLE) : marks ? LINE_SINGLE : IN_SINGLE, i);
+      if (r) { w += r; i += r.length - 1; } else if (c === q) q = "";
+      else if (c === "\\" && i + 1 < cmd.length) { const d = cmd[++i]; if (d !== "\n") w += ESCAPED_IN_DOUBLE.test(d) ? d : "\\" + d; } else w += c;
+    }
+    else if (c === "'" || c === '"') { q = c; qAt = i; w ??= ""; if (here) here.quoted = true; }
+    else if (c === "\\" && i + 1 < cmd.length) { const d = cmd[++i]; if (d === "\n") reads = 0; else { if (here) here.quoted = true; w = (w ?? "") + (ESCAPED.test(d) || here ? d : "\\" + d); } } // \ and a line break: the line goes on
+    else if (c === "\n") { // a line break ends a command, as ; does; then come the bodies of its heredocs, in order
+      reads = 0; end(); here = null; if (words.length) yield [words, ";", own]; words = []; own = null; lead = true; timed = false;
+      for (const [d, h, o] of docs.splice(0)) {
+        let join = false; const body = i + 1;
+        while (i < cmd.length) { // no delimiter line: data to the end, as in the shells
+          const at = i + 1, e = cmd.indexOf("\n", at); i = e < 0 ? cmd.length : e;
+          let s = at; if (h.dash) while (cmd[s] === "\t") s++;
+          if (!join && i - s === d.length && cmd.startsWith(d, s)) { i = at - 1; break; }
+          let n = i; while (n > at && cmd[n - 1] === "\\") n--;
+          join = !h.quoted && (i - n) % 2 === 1; // <<EOF (unquoted): \ and a line break join the next line on
+        }
+        if (!h.quoted) for (const t of substitutions(cmd, body, Math.max(body, i))) apart.push([SUB, t, o]); // what the shell runs in it
+        if (i < cmd.length) i = cmd.indexOf("\n", i + 1) < 0 ? cmd.length : cmd.indexOf("\n", i + 1); // past the delimiter line
+      }
+      for (const t of apart.splice(0)) yield [t, ";"];
+    }
+    else if (c === " " || c === "\t" || c === "\r") { if (c === "\r" && here && w !== null) w += c; end(); } // <<EOF\r: the delimiter line is EOF\r
+    else if (c === "<" || c === ">") {
+      if (w !== null && /^\d+$/.test(w)) w = null;
+      end(); if (cmd[i - 1] === c) continue; // >> and <<: the first one marked the word
+      let mark = c === ">" || cmd[i + 1] === "<" ? STDOUT : STDIN; // << heredoc: its word isn't a file
+      if (c === "<" && cmd[i + 1] === "<" && cmd[i + 2] !== "<" && !arith && !xs.length && mode === "sh") { here = { dash: cmd[i + 2] === "-", quoted: false }; own ??= {}; i += here.dash ? 2 : 1; } // << or <<-, not <<<, $((1<<2)) or ${x:-<<EOF}
+      else if (c === "<" && cmd[i + 1] === ">") i++; // <> opens the word as stdin, for reading and writing
+      else if (c === ">" && cmd[i + 1] === "|") i++;
+      else if (cmd[i + 1] === "&") { i++; const d = run(FD, i + 1); if (d) { i += d.length; continue; } mark = STDOUT; } // >&file writes to it
+      words.push(mark); lead = false;
+    }
+    else if (c === "&" && cmd[i + 1] === ">") end(); // &> and &>> write to the word, as > does
+    else if ("&|;()".includes(c)) {
+      if (c === "(" && (arith || (cmd[i + 1] === "(" && (w === null ? lead : w.endsWith("$") || (lead && LEAD.has(w)))))) arith++; else if (c === ")" && arith) arith--; // $(( )), and (( )) in bash
+      if (xs.length && c === "(") xs.push("("); else if (c === ")" && xs[xs.length - 1] === "(") xs.pop(); // $( ) inside ${ }
+      end(); let op = c;
+      if ((c === "|" || c === "&") && cmd[i + 1] === c) op += cmd[++i]; else if (c === "|" && cmd[i + 1] === "&") { op = "|"; i++; } // |& pipes too
+      if (words.length) yield [words, op, own]; words = []; own = null; lead = true; timed = false;
+    }
+    else if (c === "#" && w === null && mode !== "cmd") { const e = cmd.indexOf("\n", i); apart.push([APART, cmd.slice(i + 1, e < 0 ? cmd.length : e)]); i = (e < 0 ? cmd.length : e) - 1; } // a#b is a word
+    else if (c === "`" && mode !== "cmd") {
+      if (marks && le < i && (le = cmd.indexOf("\n", i)) < 0) le = cmd.length;
+      const e = backtick(cmd, i + 1, marks ? le : cmd.length);
+      if (marks && e.end === le && le < cmd.length) { if (++reads > LIMITS.maxLineMarks) return void (marks.over = true); marks.add(i); w = (w ?? "") + c; continue; } // open at a line break
+      apart.push([SUB, e.text, (own ??= {})]); w = (w ?? "") + "`"; i = e.end; } // `node a`: its text is run
+    else { // || c: always moves on; ${ } and $[ ] (bash) hold no heredoc: a } closes only a ${, a ] only a $[
+      const r = run(PLAIN, i) || c; w = (w ?? "") + r; i += r.length - 1;
+      if (xs.length || r.includes("${") || r.includes("$[")) for (let k = 0; k < r.length; k++) {
+        if (r[k] === "$" && (r[k + 1] === "{" || r[k + 1] === "[")) xs.push(r[++k]);
+        else if (r[k] === "[" && xs[xs.length - 1] === "[") xs.push("["); // $[ x[1] <<2 ]: an array index in $[ ]
+        else if ((r[k] === "}" && xs[xs.length - 1] === "{") || (r[k] === "]" && xs[xs.length - 1] === "[")) xs.pop();
+      }
+    }
+  }
+  end(); if (words.length) yield [words, "", own];
+  for (const t of apart) yield [t, ";"];
+}
+// The second reading once more, line by line: a quote or ` … ` that the reading's own tokenizer (shellCommands, "plain")
+// leaves open at a line break is a plain character from where it opened, and reading goes on right after it, so data
+// (Here's how, x '`, "${x:-'"'}") can't make that reading take the rest of the script for one word. What closes on its
+// line keeps its meaning. A line needs at most 3 marks (after an unpaired ' it holds no other ', so each is of another
+// kind); past LIMITS.maxLineMarks there is no such reading, and gap says so. [] if nothing is open at any line break.
+export function lineLocal(s, gap = () => {}) {
+  const marks = new Set(); for (const _ of shellCommands(s, "plain", marks));
+  if (marks.over) { gap(`a line of a script left a quote or \` … \` open at its end more than ${LIMITS.maxLineMarks} times: the script was not read line by line`); return []; }
+  if (!marks.size) return [];
+  let out = "", from = 0;
+  for (const k of marks) { out += s.slice(from, k) + "\\"; from = k; } // in order: each mark is past the one before
+  return [[out + s.slice(from), "lines"]];
+}
+// What an unquoted heredoc body from s[i] to s[e] runs: the text of each $( … ) and ` … ` in it, outermost first. ' and "
+// are plain characters there; \ keeps $, ` and \ from meaning anything. A $( with no ) runs to the end of the body. A
+// case's patterns end in ), and a heredoc's body may hold one, which closing() can't tell from the end of the $( ): when
+// the text holds a case or a <<, the rest of the body from the $( is read as well.
+function substitutions(s, i, e) {
+  const out = []; let rest = false; // the rest of the body is read once at most: it holds every later $( )
+  while (i < e) {
+    const c = s[i];
+    if (c === "\\") i += 2;
+    else if (c === "$" && s[i + 1] === "(") { const j = closing(s, i + 2, e), t = s.slice(i + 2, j); out.push(t); if (!rest && (/(?:^|[\s;&|(])case\s/.test(t) || t.includes("<<"))) { rest = true; out.push(s.slice(i + 2, e)); } i = j + 1; }
+    else if (c === "`") { const b = backtick(s, i + 1, e); out.push(b.text); i = b.end + 1; }
+    else i++;
+  }
+  return out;
+}
+// Where the ) that closes a $( whose text starts at s[i] is, before e (e if none): quotes, \, nested ( ) and # comments
+// count, as in a script.
+function closing(s, i, e) {
+  for (let depth = 1, q = "", start = i; i < e; i++) {
+    const c = s[i];
+    if (q) { if (c === q) q = ""; else if (c === "\\" && q === '"') i++; }
+    else if (c === "'" || c === '"') q = c;
+    else if (c === "#" && (i === start || /[\s;&|()]/.test(s[i - 1]))) { const n = s.indexOf("\n", i); if (n < 0 || n >= e) return e; i = n; } // a comment, to the line's end
+    else if (c === "\\") i++;
+    else if (c === "`") i = backtick(s, i + 1, e).end;
+    else if (c === "(") depth++;
+    else if (c === ")" && !--depth) return i;
+  }
+  return e;
+}
+// The text of a ` … ` whose text starts at s[i], up to the next ` that \ doesn't escape (e if none): \$, \` and \\ lose the \.
+function backtick(s, i, e) {
+  let text = "", k = i;
+  for (; k < e && s[k] !== "`"; k++) if (s[k] === "\\" && k + 1 < e) { const d = s[++k]; text += "$`\\".includes(d) ? d : "\\" + d; } else text += s[k];
+  return { text, end: k };
+}
+const NODE_RUNNERS = new Set(["node", "nodejs", "nodemon", "ts-node", "ts-node-dev", "tsx", "bun", "deno", "node-dev", "babel-node", "esno", "vite-node"]);
+const SHELLS = new Set(["sh", "bash", "zsh", "dash"]);
+// Process managers that run a file with Node unless its name says otherwise (pm2 needs "start" or the like).
+const MANAGERS = new Set(["pm2", "pm2-runtime", "pm2-dev", "forever"]), PM2_START = new Set(["start", "restart", "reload", "startOrRestart", "startOrReload", "startOrGracefulReload"]);
+const OTHER_INTERPRETER = /\.(?:py|rb|php|pl|coffee|ls|sh|bash)$/; // pm2 and forever run these with python, ruby, bash and so on
+// A command's name as the shell finds it: node@20 (npx), Node (macOS and Windows ignore case), node.exe.
+const commandName = (w) => w.slice(Math.max(w.lastIndexOf("/"), w.lastIndexOf("\\")) + 1).toLowerCase().replace(/\.(?:exe|cmd)$/, "").replace(/@[^@]*$/, "");
+const runner = (w) => { const b = commandName(w); return NODE_RUNNERS.has(b) ? "run" : SHELLS.has(b) ? "sh" : ""; };
+const foldCase = (s) => s.normalize("NFC").toLowerCase(); // as macOS compares names, near enough (Windows ignores case too)
+// The repo's paths as a tree, so a script word is looked up one part at a time from the folder the script is in: linear
+// in the script, however deep that folder is, and only files that exist come out. A second tree holds the same paths in
+// lower case and NFC form (fold), each node with the files whose path it is without regard to case. walk returns the node for rel
+// from node (null if it isn't there or leaves the repo).
+function pathTree(paths) {
+  const fold = { kids: new Map(), parent: null, files: [], dir: false }, root = { kids: new Map(), parent: null, path: "", fold };
+  fold.fold = fold;
+  for (const p of paths) {
+    let n = root;
+    for (const part of String(p).split("/")) {
+      n.fold.dir = true; let c = n.kids.get(part);
+      if (!c) {
+        const low = foldCase(part); let g = n.fold.kids.get(low);
+        if (!g) { n.fold.kids.set(low, (g = { kids: new Map(), parent: n.fold, files: [], dir: false })); g.fold = g; }
+        n.kids.set(part, (c = { kids: new Map(), parent: n, path: n.path ? `${n.path}/${part}` : part, fold: g }));
+      }
+      n = c;
+    }
+    if (!n.file) { n.file = true; n.fold.files.push(n.path); }
+  }
+  return root;
+}
+const walk = (node, rel) => { for (const s of rel.split("/")) { if (!node) return null; if (s && s !== ".") node = s === ".." ? node.parent : node.kids.get(s); } return node ?? null; };
+// How a word can name a path: as written, with each backslash as a folder separator (cmd.exe) and as an escape (sh).
+// A spelling that starts at / or ~ is outside the repo.
+const spellings = (w) => { const s = w.includes("\\") ? [w, w.replace(/\\/g, "/"), w.replace(/\\(.)/gs, "$1")] : [w]; return s.filter((x, k) => x && !/^[/~]/.test(x) && s.indexOf(x) === k); };
+// The files word w names from folder node n: their paths, or, when no file has exactly that name, the fold node of the
+// files whose name differs only in case (macOS and Windows open those). n is a fold node itself after a cd that only
+// matched without regard to case.
+function find(n, w) {
+  const ways = spellings(w), out = [];
+  if (!n.files) for (const x of ways) { const m = walk(n, x); if (m && m.file && !out.includes(m.path)) out.push(m.path); }
+  if (!out.length) for (const x of ways) { const m = walk(n.fold, foldCase(x)); if (m && m.files.length && !out.includes(m)) out.push(m); }
+  return out;
+}
+// The folder cd d moves to from n, the same way. A folder that isn't in the repo (one the script makes first: mkdir -p dist
+// && cd dist) is an empty one, so ../x still finds x. null if d leaves the repo or names a file.
+function chdir(n, d) {
+  if (typeof d !== "string" || !d || !n) return null;
+  const ways = spellings(d);
+  if (!n.files) for (const x of ways) { const m = walk(n, x); if (m && !m.file) return m; }
+  for (const x of ways) { const m = walk(n.fold, foldCase(x)); if (m && m.dir) return m; }
+  if (!ways.length) return null;
+  for (const s of ways[0].split("/")) {
+    if (!n) return null;
+    if (!s || s === ".") continue;
+    if (s === "..") { n = n.parent; continue; } // null past the repo's root
+    const k = n.kids.get(n.files ? foldCase(s) : s);
+    if (k && (k.file || (k.files && k.files.length && !k.dir))) return null; // a file
+    n = k ?? made(n, s);
+  }
+  return n;
+}
+// The folder s in n that isn't in the repo: one node for each, so a script that reaches it twice is read there once.
+const made = (n, s) => { const m = (n.made ??= new Map()); let c = m.get(s); if (!c) m.set(s, (c = n.files ? empty(n) : { kids: new Map(), parent: n, path: n.path, fold: empty(n.fold) })); return c; };
+const empty = (parent) => { const f = { kids: new Map(), parent, files: [], dir: true }; f.fold = f; return f; };
+// Every word of a package.json script that could name a file in the repo, whatever the flags before it or the characters
+// in it, and how it is used: "run" after node and the like (Node runs it), "sh" after sh or bash, "pm" after pm2 start or
+// forever (Node runs it unless its name says otherwise), "names" after any other command. A runner after another command
+// (cross-env X=1 node a, npx tsx a, dotenv -- node a) takes over from it. A file fed to node, sh or bash on stdin
+// (node < a, cat a | node, cat < a | node) is run too when the runner has no file of its own. Paths are relative to dir,
+// or to the folder an earlier `cd X` or `pushd X` in the same script moved to (`popd` moves back), or that `env -C X`
+// gives one command. A quoted word with spaces (concurrently "node a.dat") is also read as a command. pm2 runs a file
+// whose name holds .json as JavaScript (in parentheses) to get its apps, so that file is run, and so is each app's script
+// (from its cwd), when read(path), its text, parses as JSON; a .js, .cjs, .mjs or YAML config isn't followed.
+// Each script is read twice when it holds <<: as the shells read it, where an unquoted heredoc body is data but for what
+// each $( … ) and ` … ` in it holds, which is read as a script from the folder the heredoc's command starts in; and with
+// every body read as commands (mode "plain"), in case the shell doesn't take << for a heredoc. Both readings count. A
+// comment's text is read on its own in mode "cmd". A word read as a script in turn (sh -c "…") is read once per folder,
+// up to LIMITS.maxScriptNesting deep. All the readings of one package.json together may read LIMITS.scriptWork times its
+// scripts' length plus LIMITS.scriptWorkBase characters. Past any of these, and past LIMITS.maxPm2Folders, ctx.gap()
+// says what was not read.
+function scriptWords(cmds, dir, read, ctx = { out: [], folds: new Map(), configs: new Map(), seen: new Map(), gap: () => {}, left: Infinity }, depth = 0, only = null) { // dir: a pathTree node
+  const { out, folds, configs } = ctx;
+  const kind = (t, how) => how !== "pm" ? how : OTHER_INTERPRETER.test(t) ? (/\.(?:sh|bash)$/.test(t) ? "sh" : "names") : "run";
+  const emit = (t, how) => { // t: a path, or a fold node whose files are added at the end, once
+    if (typeof t !== "string") { let s = folds.get(t); if (!s) folds.set(t, (s = new Set())); s.add(how); return; }
+    how = kind(t, how); if (!(base(t).includes(".") && LOADS_AS_DATA.has(ext(t)) && (how !== "run" || !JS_EXT.has(ext(t))))) out.push([t, how]); // data, or a .js file a tool reads
+  };
+  const pm2 = ctx.pm2 ?? { apps: new Map(), walks: new Map(), folded: new Map(), left: Infinity }; // shared by every package.json of a scan
+  const pm2Apps = (p) => { // read and parsed once a scan; the file itself is run
+    let apps = pm2.apps.get(p);
+    if (!apps) {
+      const v = read(p), j = v === undefined ? null : parseJson(v), a = j && typeof j === "object" ? j.apps || j.pm2 || j : null;
+      pm2.left += LIMITS.scriptWork * (v ?? "").length;
+      pm2.apps.set(p, (apps = (Array.isArray(a) ? a : [a]).filter((x) => x && typeof x === "object")));
+    }
+    out.push([p, "run"]);
+    return apps;
+  };
+  const pm2Walk = (p, here) => { // what p's apps run from folder here: worked out once a scan, each app charged to the budget
+    let byFile = pm2.walks.get(here); if (!byFile) pm2.walks.set(here, (byFile = new Map()));
+    let got = byFile.get(p);
+    if (!got) {
+      byFile.set(p, (got = []));
+      const put = (t, how) => got.push([t, how]); // a walk is given once a scan, so a name found twice costs one more entry
+      const pay = (n) => (pm2.left -= n) >= 0 || !(got.cut = true); // each app, and each name looked up for it, by its length
+      apps: for (const app of pm2Apps(p)) { // a cwd costs 8 a character: a folder that isn't in the repo is built a level at a time
+        if (!pay(LIMITS.pm2AppWork + (typeof app.cwd === "string" ? 8 * app.cwd.length : 0))) break;
+        const at = typeof app.cwd === "string" ? chdir(here, app.cwd) : here, it = app.exec_interpreter ?? app.interpreter;
+        if (!at) continue;
+        const how = typeof it !== "string" ? "pm" : runner(it) || "names"; // interpreter: "python", "bash", "none"
+        const look = (x, h) => { if (!pay(16 + x.length)) return false; for (const s of find(at, x)) put(s, h); return true; };
+        if (typeof app.script === "string" && !look(app.script, how)) break;
+        const node = (typeof app.script === "string" ? kind(app.script, how) : how) === "run" ? "run" : "names"; // node_args: -r ./hook.dat
+        for (const k of ["node_args", "interpreter_args"]) { const v = app[k]; for (const x of typeof v === "string" ? v.split(/\s+/) : Array.isArray(v) ? v : []) if (typeof x === "string" && !look(x.replace(/^--?[\w-]+=/, ""), node)) break apps; }
+      }
+    } else { out.push([p, "run"]); got = Object.assign([], { cut: got.cut }); } // what an earlier walk found is in the scan's results already: given once
+    if (got.cut) ctx.gap(`following pm2 apps would take more than ${LIMITS.scriptWork} times the length of the package.json and pm2 files plus ${LIMITS.scriptWorkBase / 1024} KB: the rest were not followed`);
+    return got;
+  };
+  const pm2File = (here, w) => { // pm2 start pm2.json: the file, then each app's script
+    for (const t of find(here, w)) {
+      let from = configs.get(t); if (!from) configs.set(t, (from = new Set()));
+      if (from.has(here)) continue;
+      if (from.size >= LIMITS.maxPm2Folders) { ctx.gap(`a pm2 file started from more than ${LIMITS.maxPm2Folders} folders: its apps were not followed from the rest`); continue; }
+      from.add(here);
+      for (const p of typeof t === "string" ? [t] : t.files) for (const [s, how] of pm2Walk(p, here)) emit(s, how);
+    }
+  };
+  const cands = () => { // the folders the second reading looks a word up in: the root, every folder a reading reaches, and
+    if (ctx.cands) return ctx.cands; // every folder a cd, pushd, -C or --prefix names anywhere in the scripts, data or not, from each of them
+    const set = (ctx.cands = new Set()), queue = [], names = new Set();
+    for (const c of ctx.scripts ?? []) if (typeof c === "string") for (const m of c.matchAll(FOLDER_WORD)) names.add(m.slice(1).find((x) => x !== undefined));
+    const add = (n) => {
+      if (!n || !n.kids || !n.kids.size || set.has(n)) return;
+      if (set.size >= LIMITS.maxCandidateFolders) { ctx.gap(`the scripts name or reach more than ${LIMITS.maxCandidateFolders} folders: the second reading looked words up in the first ${LIMITS.maxCandidateFolders} only`); return; }
+      set.add(n); queue.push(n);
+    };
+    ctx.addCand = (n) => { add(n); while (queue.length) { const m = queue.shift(); for (const d of names) { if ((ctx.left -= d.length) < 0) { ctx.gap(BUDGET()); queue.length = 0; break; } add(chdir(m, d)); } } };
+    ctx.addCand(ctx.root); for (const n of ctx.reached ?? []) ctx.addCand(n);
+    return set;
+  };
+  const reach = (n) => { if (n && n.kids && n.kids.size) { if (ctx.addCand) ctx.addCand(n); else (ctx.reached ??= new Set()).add(n); } };
+  const nested = (text, at, mode) => { // text read as a script on its own, from folder at (null: outside the repo)
+    if (at === null || !/\S/.test(text)) return;
+    if (depth >= LIMITS.maxScriptNesting) { ctx.gap(`a script nests commands (in quoted words, $( ), backticks or comments) more than ${LIMITS.maxScriptNesting} deep: the rest was not read`); return; }
+    let s = ctx.seen.get(at); if (!s) ctx.seen.set(at, (s = new Set()));
+    if (!s.has(mode + text)) { s.add(mode + text); scriptWords([text], at, read, ctx, depth + 1, mode); }
+  };
+  reading: for (const text of cmds.filter((c) => typeof c === "string")) for (const [cmd, mode] of only ? [[text, only]] : !text.includes("<<") ? [[text, "sh"]] : [[text, "sh"], [text, "plain"], ...lineLocal(text, ctx.gap)]) {
+    if ((ctx.left -= cmd.length) < 0) { ctx.gap(BUDGET()); break reading; }
+    let cwd = dir, piped = null; const stack = [], at = new Map(); // at: the folder each command with a heredoc or ` … ` started in
+    const also = mode === "plain" || mode === "lines" ? cands() : null; // the second reading looks words up in every folder the scripts name, so data can't steer it away
+    for (const [all, op, owner] of shellCommands(cmd, mode === "lines" ? "plain" : mode)) {
+      if (all[0] === APART) { nested(all[1], cwd, "cmd"); continue; } // a comment's text, from this folder
+      if (all[0] === SUB) { nested(all[1], at.has(all[2]) ? at.get(all[2]) : cwd, null); continue; } // $( ) in a heredoc, ` … `: from where its command ran
+      if (owner) at.set(owner, cwd);
+      const words = [], redirects = []; // each redirect and its word set aside, wherever it stands (2>/dev/null cd tools)
+      for (let k = 0; k < all.length; k++) { const w = all[k]; if (typeof w === "string") words.push(w); else if (typeof all[k + 1] === "string") redirects.push([w, all[++k]]); }
+      let i = 0; while (i < words.length - 1 && /^[A-Za-z_]\w*=/.test(words[i])) i++; // NODE_ENV=x node a
+      const c0 = words[i], fed = piped; piped = null;
+      if (c0 === "cd" || c0 === "pushd" || c0 === "popd") { // cd -P, -L, -e, -@ and pushd/popd -n come before the folder; -- ends them
+        let k = i + 1, n = false;
+        for (; typeof words[k] === "string" && (c0 === "cd" ? /^-[LPe@]+$/ : /^-n$/).test(words[k]); k++) n = true;
+        const dash = words[k] === "--"; if (dash) k++;
+        const d = typeof words[k] === "string" ? words[k] : undefined, to = d !== undefined && d[0] === "-" && !dash ? null : chdir(cwd, d); // cd -: unknown
+        if (c0 === "popd") { const top = stack.length ? stack.pop() : cwd; if (!n) cwd = top; } // popd on an empty stack fails and stays
+        else if (c0 === "cd") cwd = to;
+        else if (d === undefined) { if (stack.length) [cwd, stack[stack.length - 1]] = [stack[stack.length - 1], cwd]; } // pushd alone swaps
+        else if (n) stack.push(to); // pushd -n X: popd moves to X later
+        else { stack.push(cwd); cwd = to; }
+        reach(cwd); continue;
+      }
+      let here = cwd; const skip = new Set();
+      if (typeof c0 === "string" && commandName(c0) === "env") for (let j = i + 1; j < words.length; j++) { // env -C X, -iC X, -iCX, --chdir X, --chdir=X
+        const w = words[j]; if (typeof w !== "string" || w === "--") break;
+        let o = "", v; const m = /^--(chdir|unset|argv0|split-string)(=?)/.exec(w);
+        if (m) { o = m[1] === "chdir" ? "C" : m[1] === "split-string" ? "S" : "u"; if (m[2]) v = w.slice(m[0].length); }
+        else if (/^-[^-]/.test(w)) { const k = w.slice(1).search(/[uCSaP]/); if (k >= 0) { o = w[k + 1]; v = w.slice(k + 2) || undefined; } } // -u, -C, -S, -a and -P take a value
+        else if (!w.startsWith("-") && !/^[A-Za-z_]\w*=/.test(w)) break;
+        if (o && v === undefined && o !== "S") { skip.add(++j); v = words[j]; } // -S "node a": the string is read as a command below
+        if (o === "C") here = chdir(here, v);
+      }
+      if (here === null) continue;
+      if (here !== cwd) reach(here);
+      let how = "names", pm2 = false, script = false; const own = [], inn = [];
+      const look = (w) => { // the files w names from here, and in the second reading from every folder the scripts name
+        const got = find(here, w);
+        if (also && also.size > 1) { if ((ctx.left -= w.length * also.size) < 0) ctx.gap(BUDGET()); else for (const n of also) if (n !== here) for (const t of find(n, w)) if (!got.includes(t)) got.push(t); }
+        return got;
+      };
+      for (const [r, w] of redirects) if (r === STDIN && !w.startsWith("-")) inn.push(...look(w)); // node < a.dat; > out.log is written, not read
+      for (let j = i; j < words.length; j++) {
+        const w = words[j];
+        if (also && w.includes("\n")) nested(w, here, null); // a quoted word over a line break, whatever it holds or is: data may have swallowed the rest of the script into it
+        if (skip.has(j)) continue;
+        const b = commandName(w), runs = runner(w) || (b !== "pm2" && MANAGERS.has(b) ? "pm" : "");
+        if (how === "names" && (b === "pm2" || b === "pm2-runtime" || b === "pm2-dev")) pm2 = true; // these read config files
+        if (how === "names" && b === "pm2") continue;
+        if (how === "names" && pm2 && PM2_START.has(w)) { how = "pm"; continue; }
+        if (how === "names" && runs) { how = runs; continue; }
+        if (how === "pm" && !script && PM2_START.has(w)) continue; // forever start a.dat, pm2-runtime start a.json
+        if (/\$\(|`/.test(w)) nested(w, here, null); // "$(node<a.dat)": what it runs, whatever the word
+        if (j === i && !/[/\\]/.test(w)) continue; // the command itself, unless it is a path (./bin/www)
+        if (/\s/.test(w) && !/\$\(|`/.test(w)) nested(w, here, null); // and also as a path: node "./my server.dat"
+        if (!w || /^[-/~]/.test(w) || /[$`*?{}]|^\w+:\/\//.test(w)) continue;
+        if (how !== "names") script = true; // node has a file of its own, so stdin is data
+        if (how === "pm" && pm2 && w.includes(".json")) { // as pm2 tells a config file; the second reading looks in every candidate folder, charged as look() is
+          if (also && also.size > 1 && (ctx.left -= w.length * also.size) < 0) { ctx.gap(BUDGET()); continue; }
+          for (const n of also && also.size > 1 ? new Set([here, ...also]) : [here]) pm2File(n, w); continue;
+        }
+        for (const t of look(w)) own.push([t, how]);
+      }
+      const takes = (how === "run" || how === "sh") && !script ? how : "names"; // node with no file runs what stdin gives it
+      if (fed) for (const t of fed) emit(t, takes);
+      if (op === "|" && how === "names") { piped = [...own.map(([t]) => t), ...inn]; continue; } // cat a.dat | node, cat < a.dat | node
+      for (const t of inn) emit(t, takes);
+      for (const [t, h] of own) emit(t, h);
+    }
+    if (piped) for (const t of piped) emit(t, "names");
+  }
+  if (!depth) for (const [f, hows] of folds) { // each folder of files named alike but for case, once a scan for each way it is run
+    let done = pm2.folded.get(f); if (!done) pm2.folded.set(f, (done = new Set()));
+    for (const h of hows) if (!done.has(h)) { done.add(h); for (const p of f.files) emit(p, h); }
+  }
+  return out;
+}
+
+// Extensions Node loads as something other than JavaScript, or that bundlers load (Node could not run those anyway).
+const LOADS_AS_DATA = new Set([...JS_EXT, "json", "jsonc", "json5", "node", "wasm", "css", "scss", "sass", "less", "styl", "pcss", "png", "jpg", "jpeg", "gif",
+  "svg", "webp", "avif", "ico", "bmp", "woff", "woff2", "ttf", "otf", "eot", "mp3", "mp4", "webm", "ogg", "wav", "html", "htm", "md", "mdx", "vue", "svelte",
+  "astro", "graphql", "gql", "yaml", "yml", "toml", "csv", "xml", "glsl", "wgsl", "frag", "vert", "hbs", "ejs", "pug"]);
+// require("./x.dat"), require(`./x.dat`) (no ${}), require(path.join(__dirname, "lib", "x.dat")) with any number of string
+// segments (also require("path").join), require(__dirname + "/x.dat") and require(`${__dirname}/x.dat`): the path is m[1], the quoted segments in
+// m[2], or m[3].
+const REQUIRE_REL = /\brequire\s*\(\s*(?:['"`](\.{1,2}\/[^'"`$?!\n]+)['"`]|(?:(?:path|require\s*\(\s*['"](?:node:)?path['"]\s*\))\s*\.\s*)?(?:join|resolve)\s*\(\s*__dirname\s*((?:,\s*['"`][^'"`$?!\n]+['"`]\s*)+)\)|(?:__dirname\s*\+\s*['"`]|`\$\{\s*__dirname\s*\})(\/[^'"`$?!\n]+)['"`])\s*\)/g;
+// dir + a relative path, with . and .. resolved; null if it leaves the repo.
+function joinRel(dir, rel) {
+  const out = dir ? dir.split("/") : [];
+  for (const seg of rel.split("/")) { if (seg === "" || seg === ".") continue; if (seg === "..") { if (!out.length) return null; out.pop(); } else out.push(seg); }
+  return out.join("/") || null;
+}
+// Files that Node runs or loads as code although their names don't say so: what package.json scripts run with node,
+// main and bin (any extension, or none: "node server", "main": "lib/index"), and what require() loads by a name Node
+// doesn't know (it runs those as JavaScript: require("../lib/fonts.dat")). A .js file that isn't read as a script where it
+// is (.github/, .vscode/, .devcontainer/, .env.js) is a target too. A package.json under .github/ belongs to a GitHub
+// Action, which runs on GitHub's machines, not yours, so it names no targets; nor does a .js file there that nothing runs.
+// files: [{path, text?, runs?, vendor?}]; paths: every path in the repo (default: those of files), which script words are
+// looked up in. Returns Map(path -> "package.json" (Node runs it) | "package.json sh" (a shell
+// runs it) | "package.json names" (another command names it: read in full if it is text, rated as what it is) |
+// "require <path of the file that loads it>"); its gaps property lists [{path, reason}] for each limit the script reader
+// reached (LIMITS.maxScriptNesting, LIMITS.maxPm2Folders): the caller lists them as not read, so the scan is Incomplete.
+const weight = (why) => why === "package.json names" ? 0 : why === "package.json sh" ? 1 : 2;
+export function runTargets(files, paths) {
+  const out = new Map(), gaps = new Map(); let tree, texts;
+  const pm2 = { apps: new Map(), walks: new Map(), folded: new Map(), left: LIMITS.scriptWorkBase + LIMITS.scriptWork * files.reduce((n, f) => n + (f.text !== undefined && classify(f.path) === "pkg" ? f.text.length : 0), 0) };
+  out.gaps = []; // [{path, reason}]: a limit the script reader reached, so the scan is Incomplete
+  const read = (p) => (texts ??= new Map(files.filter((f) => f.text !== undefined).map((f) => [f.path, f.text]))).get(p); // a pm2 file's text
+  const code = (p) => JS_EXT.has(ext(p)) && ["script", "config"].includes(classify(p));
+  for (const f of files) {
+    if (f.text === undefined || f.vendor) continue;
+    const dir = f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : "";
+    if (classify(f.path) === "pkg") {
+      if (/(?:^|\/)\.github\//.test(f.path)) continue;
+      for (const t of scriptTargets(f.text, dir, true)) if (!out.has(t)) out.set(t, "package.json");
+      const pkg = parseJson(f.text);
+      tree ??= pathTree(paths ?? files.map((x) => x.path));
+      const gap = (reason) => { const k = f.path + "\0" + reason; if (!gaps.has(k)) { gaps.set(k, 1); out.gaps.push({ path: f.path, reason }); } };
+      const scripts = Object.values((pkg && pkg.scripts) || {}), size = scripts.reduce((n, c) => n + (typeof c === "string" ? c.length : 0), 0);
+      const root = walk(tree, dir), ctx = { out: [], folds: new Map(), configs: new Map(), seen: new Map(), gap, left: LIMITS.scriptWork * size + LIMITS.scriptWorkBase, pm2, root, scripts };
+      for (const [t, how] of scriptWords(scripts, root, read, ctx)) {
+        const why = how === "run" ? "package.json" : `package.json ${how}`, had = out.get(t);
+        if (had === undefined || weight(had) < weight(why)) out.set(t, why); // node a.dat in one script beats cat a.dat in another
+      }
+      continue;
+    }
+    if (!code(f.path) && !f.runs) continue;
+    for (const m of f.text.matchAll(REQUIRE_REL)) {
+      const t = joinRel(dir, m[1] ?? m[3] ?? m[2].match(/['"`][^'"`]*['"`]/g).map((x) => x.slice(1, -1)).join("/"));
+      if (t && !(base(t).includes(".") && LOADS_AS_DATA.has(ext(t)) && !(JS_EXT.has(ext(t)) && !code(t))) && !out.has(t)) out.set(t, `require ${f.path}`);
+    }
+  }
+  return out;
+}
+// True when a file's first bytes are plain text (ASCII or UTF-8), not a binary format.
+export const textHead = (head) => Array.from(head || []).every((b) => (b >= 9 && b <= 13) || (b >= 0x20 && b < 0x7f) || b >= 0x80); // tab, LF, VT, FF, CR
 
 // Accepts github.com/owner/repo, with an optional .git, trailing slash, ?query, #fragment, and /tree/<ref>[/<subpath>].
 // Returns { owner, repo, rest } where rest is the path after /tree/ as segments (empty when the link names no ref),
@@ -720,6 +1686,7 @@ export function resolveRef(rest, known = []) {
   return { ref: rest.slice(0, n).join("/"), subpath: rest.slice(n).join("/") };
 }
 
+// Findings grouped by rule, most severe group first: [{ rule, list, severity }].
 export function report(findings) {
   const by = {}; for (const f of findings) (by[f.ruleId] ||= []).push(f);
   return Object.entries(by).map(([id, list]) => ({ rule: RULE_BY_ID[id], list, severity: list.reduce((m, f) => (SEV_ORDER[f.severity] < SEV_ORDER[m] ? f.severity : m), "low") }))
