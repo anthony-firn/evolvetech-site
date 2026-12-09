@@ -24,7 +24,8 @@
 .nowrap{white-space:nowrap}
 .cv-pdf{margin-top:18px}
 @media(max-width:640px){.resume{padding-top:162px}}
-@media(max-width:720px){.cv-contact{text-align:left}.cv-two{grid-template-columns:1fr}.cv-skills div{grid-template-columns:1fr;gap:2px}}
+@media(max-width:900px){.cv-contact{text-align:left}}
+@media(max-width:720px){.cv-two{grid-template-columns:1fr}.cv-skills div{grid-template-columns:1fr;gap:2px}}
 
 /* Print / PDF: one clean light page set that résumé parsers read in order (python3 tools/resume_pdf.py prints and checks it).
    Static font files, because Chrome embeds variable fonts as Type 3 drawings that extractors misread (tools/build_print_fonts.py). */

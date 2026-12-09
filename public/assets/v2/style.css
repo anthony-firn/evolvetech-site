@@ -167,8 +167,10 @@ section{position:relative}
 .arch-facts dt{font:500 .68rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .arch-facts dd{margin-top:6px;font-size:.92rem;color:var(--text-2)}
 .served{display:inline-flex;align-items:center;gap:10px;margin-top:22px;padding:10px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--glass);font:500 .8rem var(--mono);color:var(--muted)}
-.served b{color:var(--cyan)}
+.served b{color:var(--cyan);white-space:nowrap}
 @media(max-width:820px){.arch-facts{grid-template-columns:1fr 1fr}}
+.arch .arch-steps{display:none}@media(max-width:820px){#arch-svg{display:none}.arch .arch-steps{display:grid}}
+.arch-facts+p{margin-top:18px}
 
 /* Experience */
 .timeline{list-style:none;padding:0;border-left:1px solid var(--line-2);margin-left:6px}

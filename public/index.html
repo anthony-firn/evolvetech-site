@@ -40,7 +40,7 @@
         <div>
           <span class="status"><span class="pulse-dot" aria-hidden="true"></span>Lead Engineer, open to remote roles</span>
           <h1 id="hero-title">I build and run <em>data platforms and developer tools.</em></h1>
-          <p class="lede">I'm <strong>Anthony Firn</strong>, lead engineer at True Native Media, a podcast advertising company. I built and run its campaign platform: Airtable, Firestore and BigQuery syncs, daily Cloud Run data jobs and the Terraform behind them. Outside work I build open-source developer tools, including a Rust/WebGPU engine that runs language models from a web page.</p>
+          <p class="lede">I'm <strong>Anthony Firn</strong>, lead engineer at True Native Media, a podcast advertising company. I built and run its campaign platform: Airtable-Firestore-BigQuery syncs, daily Cloud Run data jobs and the Terraform behind them. Outside work I build open-source developer tools, including a Rust/WebGPU engine that runs language models from a web page.</p>
           <div class="btn-row">
             <a class="btn primary" href="#work">See the work <span class="arrow" aria-hidden="true">→</span></a>
             <a class="btn" href="/resume/">Résumé</a>
@@ -167,6 +167,7 @@
             <g class="node"><rect x="870" y="135" width="80" height="60" rx="12"/><text x="890" y="170">You</text></g>
             <text class="sub" x="452" y="160">health probes</text><text class="sub" x="452" y="180">Lambda, every minute</text>
           </svg>
+          <ol class="evidence-flow arch-steps"><li>GitHub Actions<br><small>deploys, renews certificates</small></li><li>Netlify + Bunny<br><small>two independent copies</small></li><li>Lambda monitor<br><small>probes both every minute</small></li><li>Bunny DNS + Route 53<br><small>points www at a healthy CDN</small></li></ol>
           <dl class="arch-facts">
             <div><dt>Deploys</dt><dd>Same files to both CDNs, verified by hash</dd></div>
             <div><dt>Failover</dt><dd>Three failed checks switch DNS, if the standby is healthy</dd></div>
