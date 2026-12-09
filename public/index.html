@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Anthony Firn — Lead Software Engineer</title>
+  <title>Anthony Firn - Lead Software Engineer</title>
   <meta name="description" content="Anthony Firn, lead software engineer at True Native Media, a podcast advertising company. Two write-ups from production systems, and open-source projects you can run in the browser.">
   <link rel="canonical" href="https://www.evolvetech.dev/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Anthony Firn — Lead Software Engineer">
+  <meta property="og:title" content="Anthony Firn - Lead Software Engineer">
   <meta property="og:description" content="Lead software engineer at a podcast advertising company. Production write-ups and open-source projects you can run in the browser.">
   <meta property="og:url" content="https://www.evolvetech.dev/">
   <meta property="og:image" content="https://www.evolvetech.dev/assets/media/og.png">
@@ -38,9 +38,9 @@
       <canvas id="tesseract" aria-hidden="true"></canvas>
       <div class="shell hero-grid">
         <div>
-          <span class="status"><span class="pulse-dot" aria-hidden="true"></span>Lead Engineer · open to remote roles</span>
+          <span class="status"><span class="pulse-dot" aria-hidden="true"></span>Lead Engineer, open to remote roles</span>
           <h1 id="hero-title">I build and run <em>data platforms and developer tools.</em></h1>
-          <p class="lede">I’m <strong>Anthony Firn</strong>, lead engineer at True Native Media, a podcast advertising company. I built and run its campaign platform: Airtable–Firestore–BigQuery syncs, daily Cloud Run data jobs and the Terraform behind them. Outside work I build open-source developer tools, including a Rust/WebGPU engine that runs language models from a web page.</p>
+          <p class="lede">I'm <strong>Anthony Firn</strong>, lead engineer at True Native Media, a podcast advertising company. I built and run its campaign platform: Airtable, Firestore and BigQuery syncs, daily Cloud Run data jobs and the Terraform behind them. Outside work I build open-source developer tools, including a Rust/WebGPU engine that runs language models from a web page.</p>
           <div class="btn-row">
             <a class="btn primary" href="#work">See the work <span class="arrow" aria-hidden="true">→</span></a>
             <a class="btn" href="/resume/">Résumé</a>
@@ -48,31 +48,31 @@
           </div>
         </div>
       </div>
-      <a class="hero-caption" href="/play/symmetry-forge/"><span aria-hidden="true">◇</span><span>4D hypercube · <b>384 symmetries</b>, computed by Symmetry Forge</span></a>
+      <a class="hero-caption" href="/projects/campaign-data/"><span>Featured write-up: <b>how I found and fixed a production sync bug</b></span></a>
       <span class="scroll-cue" aria-hidden="true"></span>
     </section>
 
     <section class="section" id="experience" aria-labelledby="exp-title">
       <div class="shell">
         <div class="section-head reveal">
-          <div><p class="label">Experience</p><h2 id="exp-title">Where I’ve worked.</h2></div>
-          <p>I lead engineering at True Native Media and own its campaign platform. I’m now mentoring a second engineer.</p>
+          <div><p class="label">Experience</p><h2 id="exp-title">Where I've worked.</h2></div>
+          <p>I lead engineering at True Native Media and own its campaign platform. I'm now mentoring a second engineer.</p>
         </div>
 <ol class="timeline reveal">
           <li>
-            <p class="when">OCT 2022 — PRESENT</p>
-            <h3>Lead Engineer · <span class="org">True Native Media</span></h3>
+            <p class="when">OCT 2022 - PRESENT</p>
+            <h3>Lead Engineer, <span class="org">True Native Media</span></h3>
             <ul>
               <li>Lead developer of AdVero, the web app where podcast shows, advertisers and our staff run campaigns and approve ad reads.</li>
               <li>Built the campaign-planning data platform. Daily Cloud Run jobs measure downloads and ad positions for about 200 podcasts from Megaphone, ART19 and Spotify data, and the same platform handles quoting and sync, with an audit trail for production data changes.</li>
-              <li>Mirror the company’s Airtable base (tens of thousands of records) into Firestore on a schedule, with schema-drift detection and BigQuery write-back; Google Cloud managed in Terraform.</li>
+              <li>Mirror the company's Airtable base (tens of thousands of records) into Firestore on a schedule, with schema-drift detection and BigQuery write-back; Google Cloud managed in Terraform.</li>
               <li>Set up the engineering intake desk the company uses for every request and bug report, plus a support desk and per-user AI agent workspaces with approval controls.</li>
             </ul>
           </li>
           <li>
-            <p class="when">APR 2020 — SEP 2021</p>
-            <h3>Systems Engineer · <span class="org">MedSpark</span></h3>
-            <p>Medical product development, San Luis Obispo, California. Previously Electrical Engineering Intern, Jun 2018 – Apr 2020.</p>
+            <p class="when">APR 2020 - SEP 2021</p>
+            <h3>Systems Engineer, <span class="org">MedSpark</span></h3>
+            <p>Medical product development, San Luis Obispo, California. Previously Electrical Engineering Intern, Jun 2018 - Apr 2020.</p>
             <ul>
               <li>Worked on every layer of the products, from hardware design and firmware up to the software and the servers behind it.</li>
               <li>Ran wire EDM and other precision machining to turn designs into working parts.</li>
@@ -80,7 +80,7 @@
           </li>
           <li>
             <p class="when">EDUCATION</p>
-            <h3>B.S. Computer Engineering · <span class="org">Cal Poly, San Luis Obispo</span></h3>
+            <h3>B.S. Computer Engineering, <span class="org">Cal Poly, San Luis Obispo</span></h3>
           </li>
         </ol>
       </div>
@@ -90,20 +90,20 @@
       <div class="shell">
         <div class="section-head reveal">
           <div><p class="label">Selected work</p><h2 id="work-title">Work I can show you.</h2></div>
-          <p>Two write-ups from systems I run, then the open-source project I’ve put the most into. The production code is private, so the first write-up comes with a small replay instead.</p>
+          <p>Two write-ups from systems I run, then the open-source project I've put the most into. The production code is private, so the first write-up comes with a small replay instead.</p>
         </div>
 
         <article class="case reveal" aria-labelledby="case-campaign-data">
-          <div class="case-media"><figure class="evidence-diagram"><figcaption>A campaign can’t confirm until all of its records arrive.</figcaption><ol class="evidence-flow"><li>Airtable<br><small>source records</small></li><li>Workers<br><small>scan and repair</small></li><li>Firestore<br><small>operational mirror</small></li><li>BigQuery<br><small>exports and views</small></li></ol><p>A missing child record now gets repaired even when its parent hasn’t changed. Until then, the campaign stays blocked.</p></figure></div>
-          <div class="case-body"><p class="label">Production · TypeScript · Google Cloud</p><h3 id="case-campaign-data">Keeping campaign data complete</h3>
-            <p class="pitch">A campaign refused to confirm in October, even with every record in Airtable. New child records were still in the sync queue, and nothing re-checked them because the parent hadn’t changed. The write-up covers the fix and how I confirmed it.</p><ul class="case-points"><li>The fix re-checks children even when the parent is unchanged, and reserves 8 of every 32 worker slots for urgent repairs.</li><li>Comes with a short Python replay you can run. Production code and customer data stay private.</li></ul>
+          <div class="case-media"><figure class="evidence-diagram"><figcaption>A campaign can't confirm until all of its records arrive.</figcaption><ol class="evidence-flow"><li>Airtable<br><small>source records</small></li><li>Workers<br><small>scan and repair</small></li><li>Firestore<br><small>operational mirror</small></li><li>BigQuery<br><small>exports and views</small></li></ol><p>A missing child record now gets repaired even when its parent hasn't changed. Until then, the campaign stays blocked.</p></figure></div>
+          <div class="case-body"><p class="label">Production, TypeScript, Google Cloud</p><h3 id="case-campaign-data">Keeping campaign data complete</h3>
+            <p class="pitch">A campaign refused to confirm in October, even with every record in Airtable. New child records were still in the sync queue, and nothing re-checked them because the parent hadn't changed. The write-up covers the fix and how I confirmed it.</p><ul class="case-points"><li>The fix re-checks children even when the parent is unchanged, and reserves 8 of every 32 worker slots for urgent repairs.</li><li>Comes with a short Python replay you can run. Production code and customer data stay private.</li></ul>
             <div class="btn-row"><a class="btn primary" href="/projects/campaign-data/">Read the case study <span aria-hidden="true">→</span></a></div>
           </div>
         </article>
         <article class="case reveal" aria-labelledby="case-site-delivery">
           <div class="case-media"><figure class="evidence-diagram"><figcaption>Same files on two CDNs, and two bugs anyway.</figcaption><ol class="evidence-flow"><li>GitHub Actions<br><small>publish and verify</small></li><li>Two CDNs<br><small>separate origins</small></li><li>HTTPS checks<br><small>per provider</small></li><li>DNS routing<br><small>failover and recovery</small></li></ol><p>Bunny served JavaScript modules with the wrong content type, and a homepage redesign broke the health check. Both now have a check that catches them.</p></figure></div>
-          <div class="case-body"><p class="label">Delivery engineering · Python · GitHub Actions</p><h3 id="case-site-delivery">Shipping to two independent CDNs</h3>
-            <p class="pitch">This site is deployed separately to Netlify and Bunny, and DNS fails over between them. Setting it up broke in two ways I didn’t see coming. The write-up covers both and what catches them now.</p><ul class="case-points"><li>Commit links for both fixes.</li><li>A live failover drill from October 22, and one command that re-runs every check.</li></ul>
+          <div class="case-body"><p class="label">Delivery engineering, Python, GitHub Actions</p><h3 id="case-site-delivery">Shipping to two independent CDNs</h3>
+            <p class="pitch">This site is deployed separately to Netlify and Bunny, and DNS fails over between them. Setting it up broke in two ways I didn't see coming. The write-up covers both and what catches them now.</p><ul class="case-points"><li>Commit links for both fixes.</li><li>A live failover drill from October 22, and one command that re-runs every check.</li></ul>
             <div class="btn-row"><a class="btn primary" href="/projects/site-delivery/">Read the case study <span aria-hidden="true">→</span></a></div>
           </div>
         </article>
@@ -116,12 +116,12 @@
             <p class="media-note">OLMoE, a 7-billion-parameter model, running in Chrome with a 1 GB GPU budget.</p>
           </div>
           <div class="case-body">
-            <p class="label">AI inference · Rust · WebGPU</p>
+            <p class="label">AI inference, Rust, WebGPU</p>
             <h3 id="case-evolve-llm">Evolve LLM</h3>
-            <p class="pitch">Runs open language models on your own GPU from a web page, including models bigger than the GPU’s memory. It’s a Rust engine compiled to WebAssembly. Every token is computed in WebGPU shaders, and weights that don’t fit on the GPU are read from browser storage as each token needs them.</p>
+            <p class="pitch">Runs open language models on your own GPU from a web page, including models bigger than the GPU's memory. It's a Rust engine compiled to WebAssembly. Every token is computed in WebGPU shaders, and weights that don't fit on the GPU are read from browser storage as each token needs them.</p>
             <ul class="case-points"><li>No machine-learning framework: its own GGUF loader, 25 weight formats, WGSL kernels and tokenizers.</li><li>Output checked against Hugging Face transformers on the same weights; browser replies match the native build word for word.</li></ul>
             <ul class="chips" aria-label="Built with"><li>Rust</li><li>WebGPU / WGSL</li><li>WebAssembly</li></ul>
-            <div class="btn-row"><a class="btn primary" href="/play/evolve-llm/">Open the chat <span class="arrow" aria-hidden="true">→</span></a><a class="btn" href="/projects/evolve-llm/">Case study</a><a class="btn" href="https://github.com/anthony-firn/evolve-llm">Source ↗</a></div>
+            <div class="btn-row"><a class="btn primary" href="/play/evolve-llm/">Open the chat <span class="arrow" aria-hidden="true">→</span></a><a class="btn" href="/projects/evolve-llm/">Case study</a><a class="btn" href="https://github.com/anthony-firn/evolve-llm">Source <span aria-hidden="true">↗</span></a></div>
           </div>
         </article>
       </div>
@@ -130,13 +130,14 @@
     <section class="section tight" id="how-i-build" aria-labelledby="how-title">
       <div class="shell">
         <div class="section-head reveal">
-          <div><p class="label">How I build</p><h2 id="how-title">I build with AI coding agents.</h2></div>
-          <p>Claude Code and Codex write most of the code in my open-source projects. I’m responsible for what ships.</p>
+          <div><p class="label">How I build</p><h2 id="how-title">Agents write most of the code. I&nbsp;own what ships.</h2></div>
+          <p>That holds for my production work and my open-source projects. Claude Code and Codex do most of the implementation and tests. These four parts are mine.</p>
         </div>
         <div class="how reveal">
-          <div><h3>What I do</h3><p>Pick the problem and write the requirements, including what a project must never do. I make the design calls and decide when something is ready.</p></div>
-          <div><h3>What the agents do</h3><p>Most of the implementation and tests. I read the diffs, dig into failures and throw out what doesn’t hold up.</p></div>
-          <div><h3>How it’s checked</h3><p>Against something outside the code itself where I can. Evolve LLM’s replies are compared with a reference implementation, and the hosting failover was drilled on the live site.</p></div>
+          <div><h3>The spec</h3><p>I pick the problem and write the requirements, including what a system must never do. The design calls are mine.</p></div>
+          <div><h3>The review</h3><p>I read the diffs and throw out what doesn't hold up. I decide what merges.</p></div>
+          <div><h3>The checks</h3><p>Against evidence outside the code. I checked the campaign-data fix on the five records it had missed, and drilled this site's failover live.</p></div>
+          <div><h3>Production</h3><p>I deploy what ships and fix it when it breaks, at work and on this site.</p></div>
         </div>
       </div>
     </section>
@@ -159,12 +160,12 @@
             <path class="flow cyan" d="M540 70 C 600 70, 610 165, 660 165"/><path class="flow cyan" d="M540 260 C 600 260, 610 165, 660 165"/>
             <path class="wire" d="M830 165 L 870 165"/><path class="flow cyan" d="M830 165 L 870 165"/>
             <path class="wire" d="M440 110 L 440 220"/><path class="flow violet" d="M440 110 L 440 220"/>
-            <g class="node hot"><rect x="20" y="125" width="170" height="80" rx="12"/><text x="40" y="160">GitHub Actions</text><text class="sub" x="40" y="182">deploy · certificates</text></g>
+            <g class="node hot"><rect x="20" y="125" width="170" height="80" rx="12"/><text x="40" y="160">GitHub Actions</text><text class="sub" x="40" y="182">deploy, certificates</text></g>
             <g class="node" id="arch-netlify"><rect x="340" y="30" width="200" height="80" rx="12"/><text x="360" y="65">Netlify</text><text class="sub" x="360" y="87">primary copy</text></g>
             <g class="node" id="arch-bunny"><rect x="340" y="220" width="200" height="80" rx="12"/><text x="360" y="255">Bunny CDN</text><text class="sub" x="360" y="277">independent standby</text></g>
-            <g class="node cool"><rect x="660" y="125" width="170" height="80" rx="12"/><text x="678" y="160">Bunny + Route 53</text><text class="sub" x="678" y="182">DNS · 60 s TTL</text></g>
+            <g class="node cool"><rect x="660" y="125" width="170" height="80" rx="12"/><text x="678" y="160">Bunny + Route 53</text><text class="sub" x="678" y="182">DNS, 60 s TTL</text></g>
             <g class="node"><rect x="870" y="135" width="80" height="60" rx="12"/><text x="890" y="170">You</text></g>
-            <text class="sub" x="452" y="160">health probes</text><text class="sub" x="452" y="180">Lambda · every minute</text>
+            <text class="sub" x="452" y="160">health probes</text><text class="sub" x="452" y="180">Lambda, every minute</text>
           </svg>
           <dl class="arch-facts">
             <div><dt>Deploys</dt><dd>Same files to both CDNs, verified by hash</dd></div>
@@ -172,21 +173,20 @@
             <div><dt>Recovery</dt><dd>Ten minutes of healthy probes before returning</dd></div>
             <div><dt>Certificates</dt><dd>DNS-validated in both zones, installed on both CDNs</dd></div>
           </dl>
-          <p><a href="/projects/site-delivery/">The two bugs this setup hit, and their fixes →</a></p>
-          <p class="served">Right now you're being served by <b id="served-by">…</b></p>
+          <p><a href="/projects/site-delivery/">The two bugs this setup hit, and their fixes</a></p>
+          <p class="served">Right now you're being served by <b id="served-by">...</b></p>
         </div>
       </div>
     </section>
 
     <section class="section" aria-labelledby="more-title">
       <div class="shell">
-        <div class="section-head reveal"><div><p class="label">More work</p><h2 id="more-title">Working tools and experiments.</h2></div><p>Smaller projects you can open in the browser.</p></div>
+        <div class="section-head reveal"><div><p class="label">More work</p><h2 id="more-title">Three more projects.</h2></div><p>Everything else, from chip design to games, is on the Experiments page.</p></div>
         <div class="experiments reveal">
-          <a class="exp" href="/projects/evolve-inbox/"><span class="tag">Email · Serverless</span><h3>Evolve Inbox</h3><p>The inbox that receives mail for this domain. It now has an optional PostgreSQL backend that saves each message and its index in one transaction.</p></a>
-          <a class="exp" href="/developers/"><span class="tag">SDKs · TypeScript · CLI</span><h3>Developer guides</h3><p>Typed clients, a CLI and runnable quickstarts for the inbox and the LLM engine.</p></a>
-          <a class="exp" href="/play/take-home-check/"><span class="tag">Security tool · JavaScript</span><h3>Take-home check</h3><p>Scan a recruiter&rsquo;s take-home repo for risky code before you run it. Nothing is uploaded.</p></a>
-          <a class="exp" href="/projects/evolve-health/"><span class="tag">Health records · Web Crypto</span><h3>Evolve Health</h3><p>Encrypted health records for a household, pets included, with sharing for caregivers and doctors. The demo uses made-up records.</p></a>
-          <a class="exp" href="/projects/open-case-law/"><span class="tag">Legal research · Python</span><h3>Open Case Law</h3><p>Search U.S. court opinions and save exact passages, in the browser or from a command line.</p></a>
+          <a class="exp" href="/projects/evolve-inbox/"><span class="tag">Email, serverless</span><h3>Evolve Inbox</h3><p>The inbox that receives mail for this domain. It now has an optional PostgreSQL backend that saves each message and its index in one transaction.</p></a>
+          <a class="exp" href="/projects/apex-native/"><span class="tag">AI pipeline, PyTorch, 3D Gaussians</span><h3>Apex Native</h3><p>A text prompt becomes a photoreal car made of 3D Gaussians, on one laptop with a 6 GB GPU. An agent loop of judges and held-out tests decides which generated views the fit may learn from.</p></a>
+          <a class="exp" href="/play/take-home-check/"><span class="tag">Security tool, JavaScript</span><h3>Take-home check</h3><p>Helps protect developers from fake-recruiter malware scams: it scans a take-home repo for their tricks before you run it. Nothing is uploaded.</p></a>
+          <a class="exp exp-more" href="/experiments/"><span class="tag">More projects</span><h3>Experiments</h3><p>Smaller projects and research, from a RISC-V core and a chip layout to apps and browser games.</p></a>
         </div>
       </div>
     </section>
@@ -199,14 +199,14 @@
         <div class="btn-row">
           <a class="btn primary" href="mailto:anthony@evolvetech.dev">anthony@evolvetech.dev <span class="arrow" aria-hidden="true">→</span></a>
           <a class="btn" href="/resume/anthony-firn-resume.pdf">Résumé (PDF)</a>
-          <a class="btn" href="https://www.linkedin.com/in/anthony-firn/">LinkedIn ↗</a>
-          <a class="btn" href="https://github.com/anthony-firn">GitHub ↗</a>
+          <a class="btn" href="https://www.linkedin.com/in/anthony-firn/">LinkedIn <span aria-hidden="true">↗</span></a>
+          <a class="btn" href="https://github.com/anthony-firn">GitHub <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer"><div class="shell"><span>© 2026 Anthony Firn</span><nav aria-label="Footer"><a href="/projects/">Work</a><a href="/resume/">Résumé</a><a href="/#how-i-build">How I build</a><a href="https://github.com/anthony-firn">GitHub</a><a href="https://github.com/anthony-firn/evolvetech-site">Site source</a><a href="/assets/fonts/LICENSES.txt">Font licenses</a></nav></div></footer>
+  <footer class="site-footer"><div class="shell"><span>© 2026 Anthony Firn</span><nav aria-label="Footer"><a href="/projects/">Work</a><a href="/experiments/">Experiments</a><a href="/resume/">Résumé</a><a href="/#how-i-build">How I build</a><a href="https://github.com/anthony-firn">GitHub</a><a href="https://github.com/anthony-firn/evolvetech-site">Site source</a><a href="/assets/fonts/LICENSES.txt">Font licenses</a></nav></div></footer>
 <nav class="evolve-legal-nav" aria-label="Site privacy"><a href="/site-privacy/">Privacy</a></nav>
 </body>
 </html>

@@ -1,10 +1,14 @@
 """Generate the project case-study pages from one template, so they stay consistent with the homepage design."""
 import html
+import re
 from pathlib import Path
 
 import shell
 
 ROOT = Path(__file__).resolve().parents[1] / "public"
+CRUMB = '<a class="crumb" href="/projects/">← All work</a>'
+# Case studies listed on /experiments/ (hand-written) link back there instead of to the Work page.
+EXPERIMENTS = set(re.findall(r'href="/projects/([\w-]+)/"', (ROOT / "experiments/index.html").read_text()))
 
 HEAD = """<!doctype html>
 <html lang="en" class="no-js">
@@ -161,18 +165,19 @@ PAGES = [
              section("Trust and limits", 'A key supplied by an untrusted mirror is not an independent trust root. Browser checks cannot authenticate their own initial page; use a trusted bootstrap or the local CLI. Mirror health checks compare reported metadata, not every remote response. See the <a href="https://github.com/anthony-firn/evolve-hosting/blob/main/docs/security.md">security model and test evidence</a>.', "Private APIs and databases need their own operators and recovery plans. This release does not implement relay discovery, peer file transfer, automatic updates, offline service workers, card checkout or automatic hosting rewards. A failed initial domain needs a known alternate URL, a local copy or working DNS recovery."),
          ]),
     dict(slug="evolve-jobs", title="Evolve Jobs", poster="og.png",
-         label="Jobs · Local automation · Nostr · Open source",
-         description="Free job search with pay and qualification rules, distributed public listings and a local application worker.",
-         lede="Find roles that meet your pay floor and search rules. Search employer listings in the browser, then run an application worker on your own device. Public listings can travel through Nostr; a Rust/WASM engine matches roles on your device. Your résumé stays with you until you apply.",
+         label="Job search, Rust/WebAssembly, Nostr, open source",
+         description="Check whether a job posting is still listed, search employer boards and the Hacker News hiring thread against a pay floor, and rank matches by pay and by the impact of the work.",
+         lede="Is a job posting still real? Paste a Greenhouse, Lever or Ashby link and it asks the employer's own job-board API whether the posting is still listed, when it went up, and whether the pay is a plain annual range. It also searches employer boards and the monthly Hacker News hiring thread against your rules, and ranks the matches by pay and by the impact of the work.",
          demo="/play/evolve-jobs/", demo_text="Open job search", repo="https://github.com/anthony-firn/evolve-jobs",
          media="",
-         status="Early prototype; Lever discovery and standard hosted-form automation", license="Apache 2.0", stack="Rust/WASM, JavaScript, Nostr, Chromium extension; optional Node/SQLite worker",
+         status="Early; tested on recorded API responses and forms", license="Apache 2.0", stack="Rust/WASM, JavaScript, Nostr, Chromium extension; optional Node/SQLite worker",
          sections=[
-             section("Search on your terms", "Set a minimum annual salary, currency, job-title terms, qualification keywords, location and remote-work preferences. The published salary minimum must meet your floor; missing pay, hourly ranges and other currencies do not qualify. Keywords help screen a listing but do not establish your eligibility."),
-             section("A worker you run", "The browser searches public Lever employer boards, imports and exports listing files, and reads shared listings from relays you choose. The companion browser extension submits matching roles only for employers you enable, using your own résumé and saved answers. It runs entirely on your device, with no application backend. An optional Node worker is also available. It refreshes the original listing before applying and keeps a local application history to prevent duplicate attempts.", "The first adapter supports standard Lever forms. Unanswered questions, consent controls, unfamiliar forms and CAPTCHA stop for manual review. The WASM engine and browser extension are tested with intercepted local fixtures; no real application was submitted during development. This is an early prototype, with no promise of universal form support or guaranteed income."),
-             section("Distributed public discovery", "Anyone can fetch employer listings, host the static workspace or operate a Nostr relay. Signed public listing events use an experimental schema; a signature identifies its publisher, not an employer endorsement. Peer listings are refreshed from the employer before applying. There is no required EvolveTech account, profile server or central job index. Private profiles and application history are not shared through relays."),
-             section("Free to use", 'No subscription, application fee or salary commission. Optional donations use <a href="/play/fairground/#/about">Fairground’s shared support flow</a>, as with other EvolveTech projects. Donations support development; they do not change ranking or application access.'),
-             section("Run your own", '<a href="https://github.com/anthony-firn/evolve-jobs#client-first-setup">Follow the client setup guide →</a> Download the unpacked Chromium companion from the workspace. Search and matching run in the browser with WASM; your private profile and enabled employers stay in the extension’s local storage.'),
+             section("Search on your terms", "Set a minimum annual salary, currency, title terms, location and remote rules. Pay counts only when it is unambiguous, and the low end of a posted annual base range must meet your floor. A posting whose pay it can't read is shown for review and never counted as a match. Keywords help screen a listing but don't establish that you're eligible."),
+             section("Ranking by pay and impact", "From the command line, each listing gets an impact score from -1 to +1, based on your own private notes about the company and on phrases in the posting. Weapons, tobacco, fossil fuels, gambling and predatory lending are ruled out at any salary. Matches are then ranked by pay adjusted for that score; set the weight to 0 to rank by pay alone. The weights are value judgments, and you can change them."),
+             section("Applications", "Applying is separate from search, and nothing above needs it. An optional Chromium extension, or a Node worker, can fill in the standard Lever application form from your saved résumé and answers. It only works on employer boards you enable. Starting its queue is what authorizes it to submit, up to a daily cap of 3 by default (25 at most). It stops on anything it has no answer for, CAPTCHAs included, and never retries an attempt. Greenhouse, Ashby and Hacker News listings are search-only.", "It is a prototype, tested against recorded forms; no real application was sent while it was being built. My own applications go out a few at a time. AI helps tailor each one, and I review and approve every application before I send it."),
+             section("Distributed public discovery", "Anyone can fetch employer listings, host the static workspace or run a Nostr relay. Shared listings are signed events in an experimental format. A signature shows who published a listing and says nothing about the employer. Peer listings are fetched again from the employer before any application. There is no Evolve Jobs account, profile server or central job index, and profiles and application history are never sent to relays."),
+             section("Free to use", 'No subscription, application fee or salary commission. Optional donations use <a href="/play/fairground/#/about">Fairground\'s shared support flow</a>, as with other EvolveTech projects. Donations support development and don\'t change ranking or application access.'),
+             section("Run your own", '<a href="https://github.com/anthony-firn/evolve-jobs#run-it-yourself">Setup guide</a>. Search and matching run in your browser with WebAssembly. If you use the extension, your profile and the employers you enable stay in its local storage.'),
          ]),
     dict(slug="evolve-inbox", title="Evolve Inbox", poster="evolve-inbox-demo.jpg",
          label="Email · JavaScript · Serverless",
@@ -452,6 +457,8 @@ def main():
                               "header": shell.header(f"/projects/{page['slug']}/"), "footer": shell.FOOTER})
         if "repo_text" in page:
             text = text.replace(">Source on GitHub ↗<", f">{page['repo_text']}<", 1)
+        if page["slug"] in EXPERIMENTS:
+            text = text.replace(CRUMB, '<a class="crumb" href="/experiments/">← Experiments</a>', 1)
         out.write_text(text)
         print("wrote", out.relative_to(ROOT))
 

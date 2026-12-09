@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Work — Anthony Firn</title>
-  <meta name="description" content="Case studies and projects by Anthony Firn: production data work, delivery, open-source developer tools and smaller experiments.">
+  <title>Work - Anthony Firn</title>
+  <meta name="description" content="Work by Anthony Firn: two write-ups from production systems, an email service, an AI 3D pipeline, a WebGPU inference engine and a security check.">
   <link rel="canonical" href="https://www.evolvetech.dev/projects/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Work — Anthony Firn">
-  <meta property="og:description" content="Case studies and projects by Anthony Firn: production data work, delivery, open-source developer tools and smaller experiments.">
+  <meta property="og:title" content="Work - Anthony Firn">
+  <meta property="og:description" content="Work by Anthony Firn: two write-ups from production systems, an email service, an AI 3D pipeline, a WebGPU inference engine and a security check.">
   <meta property="og:url" content="https://www.evolvetech.dev/projects/">
   <meta property="og:image" content="https://www.evolvetech.dev/assets/media/og.png">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#06080d">
@@ -33,49 +33,29 @@
       <a class="crumb" href="/">← Home</a>
       <p class="label">Work</p>
       <h1>Work</h1>
-      <p class="lede">Case studies and projects, with the production write-ups first. Each page links to its source and, where there is one, a demo you can open in the browser.</p>
+      <p class="lede">Two write-ups from systems in production, and four projects. Smaller projects and research are on the <a href="/experiments/">Experiments</a> page.</p>
     </section>
     <section class="work-group" aria-labelledby="group-production">
       <h2 id="group-production">Production write-ups</h2>
       <div class="experiments">
-        <a class="exp" href="/projects/campaign-data/"><h3>Keeping campaign data complete</h3><p>How I tracked down a campaign that would not confirm while its records sat in a sync queue, and the repair path I built.</p></a>
-        <a class="exp" href="/projects/site-delivery/"><h3>Shipping the same site to two CDNs</h3><p>This site runs on two CDNs with DNS failover between them.</p></a>
+        <a class="exp" href="/projects/campaign-data/"><span class="tag">Production, TypeScript, Google Cloud</span><h3>Keeping campaign data complete</h3><p>A campaign wouldn't confirm while its new child records sat in a sync queue. I found why, changed the repair path and checked it on the five records it had missed. Comes with a replay you can run.</p></a>
+        <a class="exp" href="/projects/site-delivery/"><span class="tag">Delivery, Python, GitHub Actions, AWS</span><h3>Shipping the same site to two CDNs</h3><p>Netlify and Bunny serve identical copies of this site, and DNS fails over between them. Setting it up broke in two ways I didn't expect. Each now has a check, and the failover was drilled on the live site on October 22.</p></a>
       </div>
     </section>
-    <section class="work-group" aria-labelledby="group-hardware">
-      <h2 id="group-hardware">Hardware and chip design</h2>
+    <section class="work-group" aria-labelledby="group-projects">
+      <h2 id="group-projects">Projects</h2>
       <div class="experiments">
-        <a class="exp" href="/projects/firn-rv32i/"><h3>firn-rv32i</h3><p>A small RISC-V RV32I core in Verilog: riscv-formal 52 of 52, 14 injected bugs caught, rv32ui 42 of 42, and FPGA place and route.</p></a>
-        <a class="exp" href="/projects/tt-mini8/"><h3>mini8 on Tiny Tapeout</h3><p>An 8-bit CPU with a loadable program memory, taken through the GF180 Tiny Tapeout flow to a clean layout that meets 30 MHz at all nine corners. Not fabricated.</p></a>
-        <a class="exp" href="/projects/stm32-sensor-node/"><h3>STM32 sensor node</h3><p>Bare-metal STM32F407 firmware: an I2C sensor with CRC checks, touch detection and a lock-free UART console, tested in the Renode emulator.</p></a>
-        <a class="exp" href="/projects/kicad-semdiff/"><h3>kicad-semdiff</h3><p>A semantic diff for KiCad schematics and boards, checked against KiCad itself on eight open-source boards.</p></a>
+        <a class="exp" href="/projects/evolve-inbox/"><span class="tag">Email, JavaScript, serverless</span><h3>Evolve Inbox</h3><p>The open-source inbox that receives this domain's mail: search, attachments, sender reports, credential rotation and a typed API client, with an optional PostgreSQL backend.</p></a>
+        <a class="exp" href="/projects/apex-native/"><span class="tag">AI pipeline, PyTorch, 3D Gaussians</span><h3>Apex Native</h3><p>A text prompt becomes a photoreal car made of 3D Gaussians, on one laptop with a 6 GB GPU. An agent loop of judges and held-out tests decides which generated views the fit may learn from.</p></a>
+        <a class="exp" href="/projects/evolve-llm/"><span class="tag">AI inference, Rust, WebGPU</span><h3>Evolve LLM</h3><p>Runs open language models on your own GPU from a web page, including mixture-of-experts models far larger than GPU memory. Its output is checked against Hugging Face transformers on the same weights.</p></a>
+        <a class="exp" href="/play/take-home-check/"><span class="tag">Security tool, JavaScript</span><h3>Take-home check</h3><p>Helps protect developers from fake-recruiter malware scams: it scans a take-home repo for their tricks before you run it. Nothing is uploaded.</p></a>
       </div>
     </section>
-    <section class="work-group" aria-labelledby="group-tools">
-      <h2 id="group-tools">Developer tools and services</h2>
-      <div class="experiments">
-        <a class="exp" href="/projects/evolve-llm/"><h3>Evolve LLM</h3><p>Run open language models on your own GPU from a web page, including mixture-of-experts models far larger than GPU memory.</p></a>
-        <a class="exp" href="/projects/evolve-inbox/"><h3>Evolve Inbox</h3><p>Evolve Inbox is an open-source inbox for custom-domain email, with search, attachments, shared authentication throttling, credential rotation and a typed API client.</p></a>
-        <a class="exp" href="/developers/"><h3>Developer guides</h3><p>Typed clients, a CLI and runnable quickstarts for the inbox and the LLM engine.</p></a>
-        <a class="exp" href="/projects/evolve-hosting/"><h3>Evolve Hosting</h3><p>Signed static app releases, verified mirrors and safe rollback.</p></a>
-        <a class="exp" href="/play/take-home-check/"><h3>Take-home check</h3><p>Scan a recruiter&rsquo;s take-home repo for risky code before you run it. It runs in your browser and nothing is uploaded.</p></a>
-      </div>
-    </section>
-    <section class="work-group" aria-labelledby="group-experiments">
-      <h2 id="group-experiments">Apps and experiments</h2>
-      <div class="experiments">
-        <a class="exp" href="/projects/evolve-health/"><h3>Evolve Health</h3><p>Free, open-source health records for you, your family and your pets, encrypted on your device.</p></a>
-        <a class="exp" href="/projects/open-case-law/"><h3>Open Case Law</h3><p>Open-source legal research: search U.S. case law, save exact passages with their sources, and keep evidence notebooks, in the browser or with a Python CLI.</p></a>
-        <a class="exp" href="/projects/evolve-jobs/"><h3>Evolve Jobs</h3><p>Free job search with pay and qualification rules, distributed public listings and a local application worker.</p></a>
-        <a class="exp" href="/projects/retirement/"><h3>Retirement Research</h3><p>A simulation engine that compares retirement withdrawal strategies by spendable income after tax and by how often they break.</p></a>
-        <a class="exp" href="/projects/emergence/"><h3>Emergence</h3><p>Emergence uses model validity and error claims to choose how much physics a simulation or engineering design needs, and links design domains into one solved model in the browser, for any project from a drone to a building full of servers.</p></a>
-        <a class="exp" href="/projects/symmetry-forge/"><h3>Symmetry Forge</h3><p>Symmetry Forge is an experimental Python toolkit for graph automorphisms and combinatorial designs, running live in the browser.</p></a>
-        <a class="exp" href="/projects/emberwake/"><h3>Emberwake</h3><p>Emberwake is a 3D action roguelike made with Godot and Blender, playable in the browser.</p></a>
-        <a class="exp" href="/projects/pulse-pop/"><h3>Pulse Pop</h3><p>Pulse Pop is a quick touch game built with Expo and React Native for iPhone, Android and the web.</p></a>
-      </div>
+    <section class="work-group" aria-label="Experiments">
+      <a class="exp exp-more" href="/experiments/"><span class="tag">More projects</span><h3>Experiments</h3><p>Smaller projects and research, from a RISC-V core and a chip layout to apps and browser games.</p></a>
     </section>
   </main>
-  <footer class="site-footer"><div class="shell"><span>© 2026 Anthony Firn</span><nav aria-label="Footer"><a href="/projects/">Work</a><a href="/resume/">Résumé</a><a href="/#how-i-build">How I build</a><a href="https://github.com/anthony-firn">GitHub</a><a href="https://github.com/anthony-firn/evolvetech-site">Site source</a><a href="/assets/fonts/LICENSES.txt">Font licenses</a></nav></div></footer>
+  <footer class="site-footer"><div class="shell"><span>© 2026 Anthony Firn</span><nav aria-label="Footer"><a href="/projects/">Work</a><a href="/experiments/">Experiments</a><a href="/resume/">Résumé</a><a href="/#how-i-build">How I build</a><a href="https://github.com/anthony-firn">GitHub</a><a href="https://github.com/anthony-firn/evolvetech-site">Site source</a><a href="/assets/fonts/LICENSES.txt">Font licenses</a></nav></div></footer>
 <nav class="evolve-legal-nav" aria-label="Site privacy"><a href="/site-privacy/">Privacy</a></nav>
 </body>
 </html>
