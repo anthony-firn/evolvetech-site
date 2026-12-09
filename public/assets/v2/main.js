@@ -13,11 +13,13 @@ const revealer = new IntersectionObserver((entries) => {
 document.querySelectorAll(".reveal").forEach((el) => revealer.observe(el));
 
 // Demo videos play only while on screen; reduced-motion visitors get controls instead.
+// data-controls keeps the controls for everyone, and a video the visitor paused stays paused.
 const videos = new Map();
+const held = new WeakSet();
 function syncVideos() {
   for (const [video, visible] of videos) {
     if (!visible || document.hidden) video.pause();
-    else if (!motion.matches) video.play().catch(() => {});
+    else if (!motion.matches && !held.has(video)) video.play().catch(() => {});
   }
 }
 const player = new IntersectionObserver((entries) => {
@@ -25,11 +27,13 @@ const player = new IntersectionObserver((entries) => {
   syncVideos();
 }, { threshold: [0, 0.35] });
 document.querySelectorAll("video[data-autoplay]").forEach((video) => {
-  video.controls = motion.matches; video.removeAttribute("autoplay");
+  video.controls = motion.matches || video.hasAttribute("data-controls"); video.removeAttribute("autoplay");
+  video.addEventListener("pause", () => { if (videos.get(video) && !document.hidden) held.add(video); });
+  video.addEventListener("play", () => held.delete(video));
   videos.set(video, false); player.observe(video);
 });
 motion.addEventListener("change", () => {
-  for (const video of videos.keys()) { video.controls = motion.matches; if (motion.matches) video.pause(); }
+  for (const video of videos.keys()) { video.controls = motion.matches || video.hasAttribute("data-controls"); if (motion.matches) video.pause(); }
   syncVideos();
 });
 

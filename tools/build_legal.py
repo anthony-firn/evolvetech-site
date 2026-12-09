@@ -4,7 +4,7 @@ Portfolio pages (home, résumé, project write-ups, developer guides, the Take-h
 note about this site. Fairground, the other apps under /play/ and /wallet-setup/ keep the full privacy, use, reporting and
 security notices. Signed hosting examples and the sandboxed generated-page preview are excluded:
 editing a signed example would invalidate its integrity manifest. The same pass gives the hand-written site pages
-(home, /projects/, /resume/, 404) the shared header and footer from shell.py.
+(home, /projects/, /experiments/, /resume/, 404) the shared header and footer from shell.py.
 """
 from html import escape
 from pathlib import Path
@@ -16,7 +16,7 @@ import shell
 ROOT = Path(__file__).resolve().parents[1] / 'public'
 NAV = '<nav class="evolve-legal-nav" aria-label="Legal and safety information"><a href="/privacy/">Privacy</a><a href="/terms/">Use &amp; support</a><a href="/report/">Report a problem</a><a href="/security/">Security limits</a></nav>'
 SITE_NAV = '<nav class="evolve-legal-nav" aria-label="Site privacy"><a href="/site-privacy/">Privacy</a></nav>'
-PORTFOLIO = ('index.html', '404.html', 'resume/', 'projects/', 'developers/', 'site-privacy/', 'play/take-home-check/')
+PORTFOLIO = ('index.html', '404.html', 'resume/', 'projects/', 'experiments/', 'developers/', 'site-privacy/', 'play/take-home-check/')
 APP_PAGES = ('projects/fairground/',)  # Fairground keeps its full notices wherever it appears.
 NAV_RE = re.compile(r'<nav class="evolve-legal-nav"[^>]*>.*?</nav>')
 STYLE = '<link rel="stylesheet" href="/assets/v2/legal.css">'
