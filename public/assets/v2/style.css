@@ -246,6 +246,12 @@ section{position:relative}
 .page-hero+.case-media{margin:10px 0 20px;max-width:1000px}
 .prose section{margin-top:8px}
 figure.case-media{margin:0}
+/* Rendered media without a browser frame (project renders), and a model prompt shown as written. */
+.render video,.render img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line-2);background:#c5c7cb}
+.render figcaption{margin-top:12px;font-size:.88rem;color:var(--muted)}.prose .render{margin:22px 0}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tiles img{border-radius:10px}
+@media(max-width:560px){.tiles{gap:8px}.tiles img{border-radius:8px}}
+.prompt code{display:block;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--tint);font:500 .8rem/1.65 var(--mono);color:var(--text-2);white-space:normal}
 
 .theme-toggle{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:999px;border:1px solid var(--line-2);background:var(--tint);color:var(--text);cursor:pointer;margin-left:4px}
 .theme-toggle:hover{border-color:var(--ember);color:var(--ember)}
