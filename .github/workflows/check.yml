@@ -35,3 +35,9 @@ jobs:
       - run: node tools/test_rent_vs_buy.mjs
       - run: python3 tools/test_sync_take_home_check.py
       - run: node tools/test_offer_compare.mjs
+      - run: python3 tools/test_demo_freshness.py
+      - name: Demo freshness (warns only)
+        run: python3 tools/check_demo_freshness.py
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
