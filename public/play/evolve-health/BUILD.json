@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/anthony-firn/evolve-health.git",
-  "commit": "877e985fe950e6350a6bdf55f209ba6f939b7b68",
+  "commit": "a550b182a412bfa94475d458795d720ab797e5af",
   "wasm_sha256": "317fd3c36a234741b3707f7a9b76aca6816b0e79dd3546a4b553717f2bfa0491",
   "site_overlay": {
     "tool": "tools/build_legal.py",
