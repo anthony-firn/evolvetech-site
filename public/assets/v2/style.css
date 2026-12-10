@@ -157,12 +157,12 @@ section{position:relative}
 #arch-svg .node.cool rect{stroke:var(--cyan)}
 #arch-svg text{fill:var(--text);font:600 13px var(--display)}
 #arch-svg .sub{fill:var(--dim);font:500 10px var(--mono)}
-#arch-svg .wire{fill:none;stroke:var(--line-2);stroke-width:1.5}
+#arch-svg .wire{fill:none;stroke:var(--line-2);stroke-width:1.5}#arch-svg .lane{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:2 6}#arch-svg .joint{fill:var(--cyan)}
 #arch-svg .flow{fill:none;stroke-width:2;stroke-linecap:round;stroke-dasharray:4 14;animation:flow 1.4s linear infinite}
 #arch-svg .flow.ember{stroke:var(--ember)}#arch-svg .flow.cyan{stroke:var(--cyan)}#arch-svg .flow.violet{stroke:var(--violet)}
 @keyframes flow{to{stroke-dashoffset:-36}}
 #arch-svg:not(.animation-visible) .flow,.page-hidden #arch-svg .flow{animation-play-state:paused}
-.arch-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+.arch-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
 .arch-facts div{padding:16px;border-radius:12px;background:var(--tint);border:1px solid var(--line)}
 .arch-facts dt{font:500 .68rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .arch-facts dd{margin-top:6px;font-size:.92rem;color:var(--text-2)}
