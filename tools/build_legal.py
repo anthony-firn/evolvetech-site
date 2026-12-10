@@ -20,7 +20,7 @@ import shell
 ROOT = Path(__file__).resolve().parents[1] / 'public'
 NAV = '<nav class="evolve-legal-nav" aria-label="Legal and safety information"><a href="/privacy/">Privacy</a><a href="/terms/">Use &amp; support</a><a href="/report/">Report a problem</a><a href="/security/">Security limits</a></nav>'
 SITE_NAV = '<nav class="evolve-legal-nav" aria-label="Site privacy"><a href="/site-privacy/">Privacy</a></nav>'
-PORTFOLIO = ('index.html', '404.html', 'resume/', 'projects/', 'experiments/', 'developers/', 'site-privacy/', 'play/take-home-check/')
+PORTFOLIO = ('index.html', '404.html', 'resume/', 'projects/', 'experiments/', 'developers/', 'site-privacy/', 'play/take-home-check/', 'status/')
 APP_PAGES = ('projects/fairground/',)  # Fairground keeps its full notices wherever it appears.
 NAV_RE = re.compile(r'<nav class="evolve-legal-nav"[^>]*>.*?</nav>')
 BAR_RE = re.compile(r'<nav class="evolve-app-bar".*?</nav>\n?')
@@ -115,6 +115,17 @@ def with_app_bar(s, rel):
         return s[:m.start()] + menu + s[m.end():]
     return s[:m.start()] + app_bar(p) + '\n' + s[m.start():]
 
+def builds():
+    """What each /play/ app was built from, for /status/: its BUILD.json, or the sync manifest tools/<id>-source.json."""
+    out = {}
+    for p in PROJECTS:
+        demo = p.get('demo') or ''
+        found = [f for f in (ROOT/demo.strip('/')/'BUILD.json', ROOT.parent/'tools'/f"{p['id']}-source.json") if f.exists()]
+        if demo.startswith('/play/') and found:
+            d = json.loads(found[0].read_text())
+            out[demo] = {k: d[k] for k in ('source', 'commit', 'tag', 'modified') if k in d}
+    return out
+
 def build():
     for slug, (title, body) in PAGES.items():
         out = ROOT/slug/'index.html'
@@ -143,6 +154,7 @@ def build():
             if isinstance(data.get('files_sha256'), dict) and page.name in data['files_sha256']:
                 data['files_sha256'][page.name] = hashlib.sha256(page.read_bytes()).hexdigest()
             manifest.write_text(json.dumps(data, indent=2)+'\n')
+    (ROOT/'status/builds.json').write_text(json.dumps(builds(), indent=1)+'\n')
 
 if __name__ == '__main__':
     build()

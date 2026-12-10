@@ -1,0 +1,56 @@
+{
+ "/play/evolve-inbox/": {
+  "source": "https://github.com/anthony-firn/evolve-inbox.git",
+  "commit": "196ca1885ae8f288f0befcaeb7a1ec770d011ad3"
+ },
+ "/play/evolve-llm/": {
+  "source": "https://github.com/anthony-firn/evolve-llm",
+  "commit": "733c81746edb363924e09c7c5fbe7ffdf53e7197"
+ },
+ "/play/take-home-check/": {
+  "source": "https://github.com/anthony-firn/take-home-check",
+  "commit": "4608b97c2cc046ca58ddd5f453108bde718c31f7",
+  "tag": "v0.2.1"
+ },
+ "/play/evolve-health/": {
+  "source": "https://github.com/anthony-firn/evolve-health.git",
+  "commit": "a550b182a412bfa94475d458795d720ab797e5af"
+ },
+ "/play/evolve-hosting/": {
+  "source": "https://github.com/anthony-firn/evolve-hosting.git",
+  "commit": "0094527995bc5e36c1219663c51166be5abea93e"
+ },
+ "/play/open-case-law/": {},
+ "/play/evolve-jobs/": {
+  "source": "https://github.com/anthony-firn/evolve-jobs.git",
+  "commit": "6d79f061064eb5ca99e06e792edd7c30c5bfb133"
+ },
+ "/play/retirement/": {
+  "source": "https://github.com/anthony-firn/retirement-research.git",
+  "commit": "aa7ca19989139b30e80bb9c391cf1d74525a24ec"
+ },
+ "/play/symmetry-forge/": {
+  "source": "https://github.com/anthony-firn/symmetry-forge.git",
+  "commit": "3b1b00450129c74c54e621f3b947a5b35258e572"
+ },
+ "/play/emergence/": {
+  "source": "https://github.com/anthony-firn/emergence.git",
+  "commit": "ebf5e7ecb2c4dc879443646728184719e4f63d29"
+ },
+ "/play/emberwake/": {
+  "source": "https://github.com/anthony-firn/emberwake.git",
+  "commit": "7e083b69b58579bf41baa3ab8a79d469c2013ad0",
+  "modified": true
+ },
+ "/play/pulse-pop/": {
+  "source": "https://github.com/anthony-firn/pulse-pop.git",
+  "commit": "72db34fd58333243a24c0185cc4fb7086ed4c95c"
+ },
+ "/play/fairground/": {
+  "source": "https://github.com/anthony-firn/fairground.git",
+  "commit": "f01bd9ca41adc8d86132ec653d31070660cf8ba7"
+ },
+ "/play/probate/": {
+  "source": "demos/probate/web"
+ }
+}
