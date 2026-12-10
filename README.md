@@ -150,6 +150,8 @@ mechanical revision graph or peer connection, and do not produce qualified PCB
 fabrication packages or PDK-backed IC sign-off. The homepage and project page link
 directly to each workspace and show retained browser screenshots.
 
+The public-site check runs `tools/check_demo_freshness.py`, which warns (never fails) when a demo lacks commits from its repo's latest release, or its default branch if it has no release, that are more than 14 days old. `/status/` lists what each demo was built from.
+
 For a local game checkout, use `python3 tools/build_demos.py emberwake --local-source /path/to/emberwake`.
 Local builds record the base commit, a modified flag and a source-tree hash in `BUILD.json`; a clean clone keeps the usual commit-only provenance.
 Emberwake's source contains its branded web shell and icon; the builder selects that shell, extracts its CSS/JS for the site's CSP, and omits unused splash images and editor import metadata.
