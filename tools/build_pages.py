@@ -1,5 +1,6 @@
 """Generate the project case-study pages from one template, so they stay consistent with the homepage design."""
 import html
+import json
 import re
 from pathlib import Path
 
@@ -9,6 +10,15 @@ ROOT = Path(__file__).resolve().parents[1] / "public"
 CRUMB = '<a class="crumb" href="/projects/">← All work</a>'
 # Case studies listed on /experiments/ (hand-written) link back there instead of to the Work page.
 EXPERIMENTS = set(re.findall(r'href="/projects/([\w-]+)/"', (ROOT / "experiments/index.html").read_text()))
+PROJECTS = {p["id"]: p for p in json.loads((ROOT / "projects.json").read_text())["projects"]}
+
+
+def related(slug):
+    """A Related section from public/projects.json: each related project's write-up (or app) and its summary."""
+    items = [PROJECTS[r] for r in PROJECTS.get(slug, {}).get("related", ())]
+    links = "".join(f'<li><a href="{p.get("writeup") or p["demo"]}">{html.escape(p["name"])}</a>: {html.escape(p["summary"], quote=False)}</li>'
+                    for p in items if p.get("writeup") or p.get("demo"))
+    return f'      <section class="related"><h2>Related</h2><ul>{links}</ul></section>' if links else ""
 
 HEAD = """<!doctype html>
 <html lang="en" class="no-js">
@@ -478,7 +488,7 @@ def main():
         out = ROOT / "projects" / page["slug"] / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
         head = HEAD if page["repo"] else HEAD.replace('<a class="btn" href="{repo}">Source on GitHub ↗</a>', "")
-        text = head.format(**{**page, "sections": "\n".join(page["sections"]),
+        text = head.format(**{**page, "sections": "\n".join(filter(None, page["sections"] + [related(page["slug"])])),
                               "header": shell.header(f"/projects/{page['slug']}/"), "footer": shell.FOOTER})
         if "repo_text" in page:
             text = text.replace(">Source on GitHub ↗<", f">{page['repo_text']}<", 1)
