@@ -143,7 +143,7 @@ def nav_checks(browser, url):
     page = context.new_page()
     for path in ["", "projects/", "projects/campaign-data/", "resume/", "404.html"]:
         page.goto(url + path, wait_until="networkidle")
-        for name in ["Work", "Résumé", "Contact"]:
+        for name in ["Work", "Resume", "Contact"]:
             link = page.locator(".site-nav").get_by_role("link", name=name, exact=True)
             assert link.is_visible(), f"/{path}: {name} is hidden at 390 px"
             box = link.bounding_box()

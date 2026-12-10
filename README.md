@@ -11,12 +11,12 @@ Demos are prebuilt static files committed under `public/play/`, so deploys never
 
 - `public/assets/v2/` holds the design system (`style.css`), the hero hypercube (`hero.js`), page behaviour (`main.js`),
   the light/dark theme switch (`theme.js`, loaded blocking so a saved choice applies before first paint; otherwise the
-  device setting decides), and the résumé print layout.
+  device setting decides), and the resume print layout.
 - `public/assets/media/` holds demo videos (WebM + MP4), posters and the social-share image.
 - `tools/build_pages.py` generates the project case-study pages; edit it rather than the generated HTML.
 - `tools/shell.py` holds the one site header and footer. The page generators use it, `tools/build_legal.py` applies it
   to the hand-written pages (home, `/projects/`, `/resume/`, 404), and `tools/test_shell.py` checks that they match.
-- The résumé PDF is printed from `/resume/` in Chrome with print media emulation: `python3 tools/resume_pdf.py` prints
+- The resume PDF is printed from `/resume/` in Chrome with print media emulation: `python3 tools/resume_pdf.py` prints
   it and checks that PDF text extractors read it in order (static print fonts come from `tools/build_print_fonts.py`).
 - Fonts are self-hosted (OFL); see `public/assets/fonts/LICENSES.txt`.
 
@@ -29,9 +29,9 @@ python3 -m http.server 8080 --directory public
 
 Open http://localhost:8080. Public assets are all under `public/`.
 
-`tools/voice_check.py` lints the homepage, résumé and the two production case studies for stock phrases and the
+`tools/voice_check.py` lints the homepage, resume and the two production case studies for stock phrases and the
 hedging register coding agents write in (`verify_portfolio.py` runs it strictly). Pass it any text, HTML or JSON
-file, such as a cover letter, to check that too. After changing the résumé, re-print the PDF so the download matches.
+file, such as a cover letter, to check that too. After changing the resume, re-print the PDF so the download matches.
 
 ## Hosting and recovery
 
@@ -243,7 +243,7 @@ The static browser app performs role, qualification-keyword and annual-pay compa
 engine, fetches public Lever employer listings directly and can exchange signed public listings over Nostr.
 It caches its own assets for offline use; live discovery and applications still need network access.
 
-The downloadable Chromium companion extension stores a private profile and résumé locally and submits
+The downloadable Chromium companion extension stores a private profile and resume locally and submits
 supported Lever forms for explicitly enabled employers. It refreshes jobs from the employer, caps attempts,
 keeps duplicate protection and stops on unknown questions, consent controls and CAPTCHA. An optional Node
 worker is also available. Neither requires an EvolveTech application backend. Qualification keywords do not
@@ -252,7 +252,7 @@ applications submitted during development. Donations link to Fairground’s exis
 
 Rebuild with `python3 tools/build_demos.py evolve-jobs --local-source /path/to/evolve-jobs`.
 This requires Rust with `wasm32-unknown-unknown`, Node.js 22.13+, Python 3 and Playwright Chromium.
-The generated `BUILD.json` pins the source commit. Keep résumés, local profiles and application histories out of
+The generated `BUILD.json` pins the source commit. Keep resumes, local profiles and application histories out of
 this website repository; only the public site build and extension ZIP belong here.
 
 `public/_headers` adds an app-specific CSP permitting the WASM engine, direct connections to
@@ -266,7 +266,7 @@ Evolve Inbox is the standalone open-source version of this site's mail function.
 
 The live handler is pinned under `netlify/lib/evolve-inbox/`, including its upstream commit, file hashes, license and backend tests. Update it from a committed checkout with `python3 tools/sync_inbox.py --source /path/to/evolve-inbox`, then run `npm ci` and `node --test netlify/lib/evolve-inbox/test/inbox.test.mjs`. The sync command copies only an explicit allowlist of committed code, tests and license files. The function keeps the existing `mail` store and credentials, with EvolveTech branding and domain defaults. Production deployment and public-site checks run the backend tests before publishing.
 
-Add a case study to `PAGES` in `tools/build_pages.py` and run it, then update `public/sitemap.xml`. Then run `python3 tools/build_legal.py`, which adds each page's footer: portfolio pages (home, résumé, `/projects/`, `/developers/`, `/play/take-home-check/`) link only to the short `/site-privacy/` note, and everything else, Fairground included, links the full privacy, use, reporting and security notices. Rerun it after any page build or demo sync; `tools/test_legal.py` checks both kinds. The homepage features three projects (their order is pinned by `tools/test_developer_kits.py`) and lists a few more under More work; replace an entry rather than adding one, so the page stays focused. The Work page (`public/projects/index.html`) lists the same short set; every other project goes on `public/experiments/index.html`, and `build_pages.py` points the back link of each case study listed there to /experiments/. Case studies say they were built with AI coding agents, and the homepage's How I build section explains how.
+Add a case study to `PAGES` in `tools/build_pages.py` and run it, then update `public/sitemap.xml`. Then run `python3 tools/build_legal.py`, which adds each page's footer: portfolio pages (home, resume, `/projects/`, `/developers/`, `/play/take-home-check/`) link only to the short `/site-privacy/` note, and everything else, Fairground included, links the full privacy, use, reporting and security notices. Rerun it after any page build or demo sync; `tools/test_legal.py` checks both kinds. The homepage features three projects (their order is pinned by `tools/test_developer_kits.py`) and lists a few more under More work; replace an entry rather than adding one, so the page stays focused. The Work page (`public/projects/index.html`) lists the same short set; every other project goes on `public/experiments/index.html`, and `build_pages.py` points the back link of each case study listed there to /experiments/. Case studies say they were built with AI coding agents, and the homepage's How I build section explains how.
 Give the project a truthful status and link to its own repository or live service when available.
 Do not add invented projects as placeholders. Keep personal data, market-data caches and signed application packages out of this website repo.
 

@@ -1,11 +1,11 @@
-"""Print the résumé PDF from /resume/, then check that text extractors read it like the page.
+"""Print the resume PDF from /resume/, then check that text extractors read it like the page.
 
   python3 tools/resume_pdf.py           # print public/resume/anthony-firn-resume.pdf, then check it
   python3 tools/resume_pdf.py --check   # check the PDF without printing
 
 Printing needs Python Playwright with Chromium (see tools/test_home.py); checking needs poppler-utils, and also uses
 MuPDF (mutool) and pdfminer.six when installed. The check fails unless the PDF is one page, has no Type 3 fonts, and
-every extractor returns each piece of résumé text whole and in page order: bullets after their own job, headings as
+every extractor returns each piece of resume text whole and in page order: bullets after their own job, headings as
 words, no joined words or line-end hyphens.
 """
 import argparse

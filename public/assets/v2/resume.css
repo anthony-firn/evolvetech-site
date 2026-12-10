@@ -27,7 +27,7 @@
 @media(max-width:900px){.cv-contact{text-align:left}}
 @media(max-width:720px){.cv-two{grid-template-columns:1fr}.cv-skills div{grid-template-columns:1fr;gap:2px}}
 
-/* Print / PDF: one clean light page set that résumé parsers read in order (python3 tools/resume_pdf.py prints and checks it).
+/* Print / PDF: one clean light page set that resume parsers read in order (python3 tools/resume_pdf.py prints and checks it).
    Static font files, because Chrome embeds variable fonts as Type 3 drawings that extractors misread (tools/build_print_fonts.py). */
 @font-face{font-family:"Inter Print";src:url(/assets/fonts/print/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Inter Print";src:url(/assets/fonts/print/inter-600.woff2) format("woff2");font-weight:600;font-display:swap}

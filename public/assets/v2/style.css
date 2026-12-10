@@ -214,7 +214,7 @@ section{position:relative}
 .site-footer nav{display:flex;flex-wrap:wrap;gap:18px}
 .site-footer a{text-decoration:none}.site-footer a:hover{color:var(--text)}
 
-/* Article pages (project + résumé) */
+/* Article pages (project + resume) */
 .page-hero{padding:140px 0 50px}
 .page-hero h1{font-size:clamp(2.6rem,6vw,4.8rem);margin:18px 0 20px}
 .page-hero .lede{color:var(--muted);font-size:1.16rem;max-width:720px;margin-bottom:30px}

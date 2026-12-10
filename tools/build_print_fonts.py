@@ -1,4 +1,4 @@
-"""Make the static font files the résumé prints with (public/assets/fonts/print/).
+"""Make the static font files the resume prints with (public/assets/fonts/print/).
 
 Chrome embeds variable fonts in a PDF as Type 3 fonts, one drawn glyph at a time, which text extractors read
 unreliably. Static instances of the same fonts embed as TrueType (CID) fonts. Built with fontTools 4.57.0
@@ -10,7 +10,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 FONTS = Path(__file__).resolve().parents[1] / "public/assets/fonts"
 STYLE = {400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold"}
-# The weights the résumé uses in print: text, bold, labels and dates, headings.
+# The weights the resume uses in print: text, bold, labels and dates, headings.
 WEIGHTS = {"inter": ("Inter", 400, 600, 700), "space-grotesk": ("Space Grotesk", 600),
            "jetbrains-mono": ("JetBrains Mono", 500, 600)}
 
@@ -28,7 +28,7 @@ for name, (family, *weights) in WEIGHTS.items():
             font["name"].setName(value, name_id, 3, 1, 0x409)
         font["OS/2"].usWeightClass = weight
         # Inter draws U+2019 and U+02BC with one glyph, and Chrome maps that glyph back to U+02BC, so extractors
-        # returned "companyʼs". The résumé never uses U+02BC.
+        # returned "companyʼs". The resume never uses U+02BC.
         for table in font["cmap"].tables:
             table.cmap.pop(0x02BC, None)
         out = FONTS / "print" / f"{name}-{weight}.woff2"
