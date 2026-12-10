@@ -1,6 +1,6 @@
 """Render two engineering case studies using the existing site template."""
 from pathlib import Path
-from build_pages import HEAD, ROOT, section
+from build_pages import HEAD, ROOT, related, section
 from build_legal import SITE_NAV, STYLE
 import shell
 
@@ -45,7 +45,7 @@ PAGES = [
 
 def main():
     for page in PAGES:
-        text = HEAD.format(**{**page, 'sections': '\n'.join(page['sections']),
+        text = HEAD.format(**{**page, 'sections': '\n'.join(filter(None, page['sections'] + [related(page['slug'])])),
                               'header': shell.header(f"/projects/{page['slug']}/"), 'footer': shell.FOOTER})
         if page['slug'] == 'campaign-data':
             text = text.replace('>Source on GitHub ↗<', '>Public replay source ↗<')
