@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 import unittest
-from build_legal import APP_PAGES, PORTFOLIO
+from build_legal import APP_PAGES, PORTFOLIO, builds
 
 ROOT = Path(__file__).resolve().parents[1]/'public'
 NAV_RE = re.compile(r'<nav class="evolve-legal-nav"[^>]*>(.*?)</nav>')
@@ -60,6 +60,9 @@ class Notices(unittest.TestCase):
         scripts = [*(ROOT/'assets/v2').glob('*.js'), *(ROOT/'play/take-home-check').glob('*.*js')]
         for script in scripts:
             self.assertNotIn('document.cookie', script.read_text(), script.name)
+
+    def test_status_builds_match_the_apps(self):
+        self.assertEqual(json.loads((ROOT/'status/builds.json').read_text()), builds())  # rerun build_legal.py after a demo sync
 
     def test_footer_kinds(self):
         """Portfolio pages link one short site note; Fairground and the apps keep every notice."""

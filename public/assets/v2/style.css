@@ -274,3 +274,11 @@ figure.case-media{margin:0}
 .helper-chain a { border: 1px solid var(--line); border-radius: 10px; padding: 14px 9px; text-align: center; font-weight: 600; text-decoration: none; color: inherit; }
 .helper-chain small { display: block; color: var(--muted); font-size: .7rem; font-weight: 400; margin-top: 5px; }
 @media(max-width: 540px) { .helper-route { padding: 15px; gap: 10px; } .helper-route > strong { font-size: 1rem; } .helper-chain a { padding: 12px 5px; font-size: .85rem; } }
+/* /status/ */
+.status-block{margin:0 0 48px}.status-block h2{font-size:22px;margin:0 0 14px}
+.status-list{display:grid;gap:0;margin:0}.status-list>div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+.status-list dt{color:var(--text)}.status-list dd{margin:0;color:var(--muted);text-align:right}
+.status-table{width:100%;border-collapse:collapse;font-size:15px}.status-table th{text-align:left;font:500 11px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--label);padding:0 12px 10px 0}
+.status-table td{padding:10px 12px 10px 0;border-top:1px solid var(--line);vertical-align:top;color:var(--muted);overflow-wrap:anywhere}.status-table td:first-child a{color:var(--text)}
+.status-ok{color:var(--green)!important}.status-bad{color:var(--red)!important}.status-note{color:var(--muted);font-size:14px;margin:14px 0 0}
+@media (max-width:600px){.status-table{font-size:14px}.status-table th:nth-child(2),.status-table td:nth-child(2){white-space:nowrap}}
