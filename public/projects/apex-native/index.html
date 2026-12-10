@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Apex Native — Anthony Firn</title>
+  <title>Apex Native - Anthony Firn</title>
   <meta name="description" content="A text prompt becomes a photoreal car made of 3D Gaussians. An image model draws one picture, a video model draws the car from around it, and an agent loop of judges, cross-checks and held-out tests decides which views a Gaussian fit may learn from. The image, video and Gaussian models run on one laptop with a 6 GB GPU.">
   <link rel="canonical" href="https://www.evolvetech.dev/projects/apex-native/">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Apex Native — Anthony Firn">
+  <meta property="og:title" content="Apex Native - Anthony Firn">
   <meta property="og:description" content="A text prompt becomes a photoreal car made of 3D Gaussians. An image model draws one picture, a video model draws the car from around it, and an agent loop of judges, cross-checks and held-out tests decides which views a Gaussian fit may learn from. The image, video and Gaussian models run on one laptop with a 6 GB GPU.">
   <meta property="og:url" content="https://www.evolvetech.dev/projects/apex-native/">
   <meta property="og:image" content="https://www.evolvetech.dev/assets/media/apex-native-poster.webp">
@@ -44,7 +44,7 @@
       <section id="domain"><h2>The loop stays where the fit is supported</h2><p>The video only shows directions the run's records support: at least 3 confirmed views within 12 degrees, the nearest within 8 degrees, and held-out LPIPS and stray cover (the fit's alpha outside a held-out view's outline) near that direction no worse than the run's median. The widest smooth loop inside that region, kept 2 degrees from its edge, runs from 4 to 42 degrees off the nose and from 13 to 23 degrees above the ground.</p><figure class="case-media render reveal"><div class="tiles"><img src="/assets/media/apex-native-far-side.webp" loading="lazy" width="800" height="450" alt="The Gaussian car from its far side, which no view has seen: a smeared, mottled shape"><img src="/assets/media/apex-native-below.webp" loading="lazy" width="800" height="450" alt="The Gaussian car from below: the underside is torn"></div><figcaption>The same fit outside that region: the far side, which no view has seen (left), and from below (right).</figcaption></figure></section>
       <section><h2>Agents build and run it</h2><p>Claude Code agents write most of the code and run the experiments. A coordinator session splits the work into lanes such as the fit, the cameras, the planner and the cross-checks. Each lane is an agent that builds one change and tests it on a copy of the run. A change goes in as a switch that is off by default, and is turned on at a clip boundary once its held-out numbers and its pictures pass review. One GPU queue serves every lane, and the live run goes first.</p><p>Some ideas lost on the numbers and were dropped. A camera-control video model, Wan2.2 Fun Camera, either ghosted or turned the car but drew it soft. Asking for details in the prompt changed frames by 1 or 2 levels out of 255. Pulling the fit's render into the video model's denoising doubled every edge, because the render sat a median of 10.6 px off the frame.</p></section>
       <section><h2>What it doesn't do yet</h2><p>This is one car from one run. The views cover the front and one side, so the far side, the rear and the underside break up, and the car can only be shown from the covered arc. The fit trains at 640 by 360, so small details stay soft, and it can be no sharper than the generated views agree with each other. The code is private for now.</p></section>
-      <p class="built-note">Built with AI coding agents, which wrote most of the code and tests. <a href="/#how-i-build">How I work →</a></p>
+      <p class="built-note">Built with AI coding agents, which wrote most of the code and tests. <a href="/#how-i-build">How I work</a></p>
       <dl class="facts"><div><dt>Status</dt><dd>Research run in progress (run c5); source private</dd></div><div><dt>License</dt><dd>Hero picture: FLUX 3 [image] klein, FLUX Kommunity License v1.0. Views: Wan 2.1 VACE 14B, Apache 2.0</dd></div><div><dt>Built with</dt><dd>Python, PyTorch, gsplat, COLMAP (pycolmap), Wan 2.1 VACE 14B, FLUX 3 [image] klein (sd-cli), DINOv2, LPIPS, Claude Opus, Claude Code</dd></div></dl>
     </div>
   </main>
