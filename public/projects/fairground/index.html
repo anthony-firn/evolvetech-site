@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fairground — Anthony Firn</title>
+  <title>Fairground - Anthony Firn</title>
   <meta name="description" content="Fairground is an open-source social network with no company in the middle: posts live on relays anyone can run, an AI on your own device ranks your feed, and creators are paid directly, wallet to wallet.">
   <link rel="canonical" href="https://www.evolvetech.dev/projects/fairground/">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Fairground — Anthony Firn">
+  <meta property="og:title" content="Fairground - Anthony Firn">
   <meta property="og:description" content="Fairground is an open-source social network with no company in the middle: posts live on relays anyone can run, an AI on your own device ranks your feed, and creators are paid directly, wallet to wallet.">
   <meta property="og:url" content="https://www.evolvetech.dev/projects/fairground/">
   <meta property="og:image" content="https://www.evolvetech.dev/assets/media/fairground-poster.webp">
@@ -45,7 +45,7 @@
       <section><h2>Payments</h2><p>A wallet is built into every account, derived from the account's own key and restored with it. Payments are USDC on Algorand, signed on the payer's device after the app checks every transaction it is asked to sign. Someone without a balance can send ALGO from an exchange to their own wallet; the app turns it into the exact payment and closes that wallet into the recipient, and says so before they send. People who already use crypto can pay from another Algorand wallet. Fan support, sponsorships and donations split between development and the relays a creator uses are all direct payments. Card and bank checkout is built but not switched on.</p></section>
       <section><h2>Tested</h2><p>The protocol core is TypeScript that Node runs without a build step, covered by 155 unit tests, including attack cases (forged edits, swapped signatures, changed terms, underpayment, invented survey answers) and payment checks for wrong networks, recipients, notes and amounts. Five end-to-end tests drive the built app in Chrome against a local relay, labelled test fixtures and a relay that refuses connections: onboarding, ranking, posting in every format, sponsorship, buying and selling, a podcast from first episode to a stitched sponsor read, the wallet, donating, search, languages, both layouts and account sync. The app runs under this site's strict Content-Security-Policy, with the AI runtime served from the app itself. The demo video is recorded from real published posts only.</p></section>
       <section><h2>Support development</h2><p>Optional. Fairground is free and open source, and stays free either way. Support pays for hosting and development time. There are no rewards, perks or returns, and it is not tax-deductible. <a href="/support/">How to support it</a></p></section>
-      <p class="built-note">Built with AI coding agents, which wrote most of the code and tests. <a href="/#how-i-build">How I work →</a></p>
+      <p class="built-note">Built with AI coding agents, which wrote most of the code and tests. <a href="/#how-i-build">How I work</a></p>
       <dl class="facts"><div><dt>Status</dt><dd>Early release; payments optional</dd></div><div><dt>License</dt><dd>Apache 2.0</dd></div><div><dt>Built with</dt><dd>TypeScript, React, Nostr, Capacitor, Transformers.js</dd></div></dl>
     </div>
   </main>

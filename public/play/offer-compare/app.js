@@ -5,7 +5,7 @@ import { cpiIndex, annualRate, addMonths } from "../retirement/lab-math.js";
 
 const STORE = "evolvetech.offercompare.v1";
 const $ = (id) => document.getElementById(id);
-const money = (n) => (n < 0 ? "−$" : "$") + Math.round(Math.abs(n)).toLocaleString("en-US");
+const money = (n) => (n < 0 ? "-$" : "$") + Math.round(Math.abs(n)).toLocaleString("en-US");
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const LETTERS = "ABCD";
 
@@ -139,7 +139,7 @@ function render() {
     for (let i = 1; i < offers.length; i++) {
       const r = breakEven(offers[0], offers[i], g);
       const who = `${LETTERS[i]} vs ${LETTERS[0]}`;
-      const tx = r.status === "ok" ? `${who}: ${LETTERS[i]} ties ${LETTERS[0]} if its share price today is ${money2(r.price)}${r.times ? ` (${r.times.toFixed(1)}× the ${money2(offers[i].price)} you entered)` : ""}.`
+      const tx = r.status === "ok" ? `${who}: ${LETTERS[i]} ties ${LETTERS[0]} if its share price today is ${money2(r.price)}${r.times ? ` (${r.times.toFixed(1)}x the ${money2(offers[i].price)} you entered)` : ""}.`
         : r.status === "ahead" ? `${who}: ${LETTERS[i]} is ahead even if its equity ends up worth nothing.`
         : r.status === "never" ? `${who}: no share price makes ${LETTERS[i]} catch up.`
         : `${who}: ${LETTERS[i]} has no equity to solve for, so there is no break-even price.`;
@@ -166,7 +166,7 @@ function decides(offers, ev, pt, best) {
   if (offers.length < 2) return "";
   const order = ev.map((_, i) => i).sort((a, b) => ev[b].real - ev[a].real);
   const [w, r] = order, gap = ev[w].real - ev[r].real;
-  const name = (i) => `${LETTERS[i]}, “${offers[i].name || "offer"}”`;
+  const name = (i) => `${LETTERS[i]}, "${offers[i].name || "offer"}"`;
   if (gap < 0.02 * Math.max(ev[w].real, 1)) return `${name(w)} and ${name(r)} are within 2% of each other over ${YEARS} years at today's prices, so decide on things this page cannot price.`;
   const eqGap = pt[w].equity - pt[r].equity, restGap = pt[w].rest - pt[r].rest;
   const f = (n) => money(Math.abs(n));

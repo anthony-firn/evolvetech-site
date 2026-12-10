@@ -36,7 +36,7 @@ class Notices(unittest.TestCase):
         for word in ('wallet', 'USDC', 'Algorand', 'adult', 'DMCA', 'donation'):
             self.assertNotIn(word, main)
         self.assertIn('href="/legal/"', main)  # the full app notices stay one click away
-        for required in ('Anthony Firn in California', 'Do Not Track', 'don’t sell or share',
+        for required in ('Anthony Firn in California', 'Do Not Track', "don't sell or share",
                          'copies on my own computer', 'legal or security reason'):
             self.assertIn(required, main)
         self.assertRegex(main, r'<p>Updated [A-Z][a-z]+ \d{1,2}, \d{4}\.</p>$')  # "the date below"

@@ -55,7 +55,7 @@ if (served) {
     const server = r.headers.get("server") || "";
     const name = /netlify/i.test(server) ? "Netlify (primary)" : /bunny/i.test(server) ? "Bunny CDN (standby)" : "an edge cache";
     const pop = (server.match(/BunnyCDN-([A-Z]+)/) || [])[1];
-    served.textContent = name + (pop ? ` · edge ${pop}` : "");
+    served.textContent = name + (pop ? `, edge ${pop}` : "");
     if (/netlify|bunny/i.test(server)) document.querySelector(/netlify/i.test(server) ? "#arch-netlify" : "#arch-bunny")?.classList.add("serving");
   }).catch(() => { served.textContent = "unknown (offline?)"; });
 }
@@ -83,8 +83,8 @@ if (chart) {
     }
     for (let p = 0; p <= xMax; p += 0.1) chart.append(el("text", { x: x(p), y: H - M.b + 16, "text-anchor": "middle" }, Math.round(p * 100) + "%"));
     chart.append(el("line", { class: "axis", x1: M.l, x2: W - M.r, y1: H - M.b, y2: H - M.b }));
-    chart.append(el("text", { x: W - M.r, y: H - 4, "text-anchor": "end" }, "chance it ends below its starting value →"));
-    chart.append(el("text", { x: M.l - 44, y: 12 }, "↑ typical monthly income on $1M"));
+    chart.append(el("text", { x: W - M.r, y: H - 4, "text-anchor": "end" }, "chance it ends below its starting value"));
+    chart.append(el("text", { x: M.l - 44, y: 12 }, "typical monthly income on $1M"));
     for (const s of rows) {
       const m = s.scenarios[scenario], cx = x(m.lose_value), cy = y(m.print_typical * 1e6 / 12);
       const dot = el("circle", { class: "dot", cx, cy, r: s.reference ? 7 : 6, "fill-opacity": s.reference ? 0.95 : 0.85, tabindex: 0, role: "img",
@@ -94,7 +94,7 @@ if (chart) {
         chart.querySelectorAll(".dot.active").forEach((d) => d.classList.remove("active")); dot.classList.add("active");
         readout.innerHTML = "";
         const b = document.createElement("b"); b.textContent = s.name;
-        readout.append(b, ` — typical ${money(m.print_typical * 1e6 / 12)}/month on $1M, ${money(m.print_bad * 1e6 / 12)} in bad histories. Ends below start ${Math.round(m.lose_value * 100)}%, dips under 70% ${Math.round(m.deep_dip * 100)}%, runs dry ${(m.run_dry * 100).toFixed(1)}%.`);
+        readout.append(b, `: typical ${money(m.print_typical * 1e6 / 12)}/month on $1M, ${money(m.print_bad * 1e6 / 12)} in bad histories. Ends below start ${Math.round(m.lose_value * 100)}%, dips under 70% ${Math.round(m.deep_dip * 100)}%, runs dry ${(m.run_dry * 100).toFixed(1)}%.`);
       };
       dot.addEventListener("pointerenter", show); dot.addEventListener("focus", show); dot.addEventListener("click", show);
       chart.append(dot);
