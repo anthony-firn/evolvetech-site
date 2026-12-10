@@ -5,6 +5,10 @@ note about this site. Fairground, the other apps under /play/ and /wallet-setup/
 security notices. Signed hosting examples and the sandboxed generated-page preview are excluded:
 editing a signed example would invalidate its integrity manifest. The same pass gives the hand-written site pages
 (home, /projects/, /experiments/, /resume/, 404) the shared header and footer from shell.py.
+
+Each app under /play/ also gets an app bar from public/projects.json: the project's name, its write-up, its source
+and a link back to all projects, just above the legal links. Full-screen apps ("dock": true) get both in a small
+corner menu instead, so nothing sits on top of the app.
 """
 from html import escape
 from pathlib import Path
@@ -19,6 +23,9 @@ SITE_NAV = '<nav class="evolve-legal-nav" aria-label="Site privacy"><a href="/si
 PORTFOLIO = ('index.html', '404.html', 'resume/', 'projects/', 'experiments/', 'developers/', 'site-privacy/', 'play/take-home-check/')
 APP_PAGES = ('projects/fairground/',)  # Fairground keeps its full notices wherever it appears.
 NAV_RE = re.compile(r'<nav class="evolve-legal-nav"[^>]*>.*?</nav>')
+BAR_RE = re.compile(r'<nav class="evolve-app-bar".*?</nav>\n?')
+DOCK_RE = re.compile(r'<details class="evolve-app-dock">.*?</summary>(.*?)</details>', re.S)
+PROJECTS = json.loads((ROOT/'projects.json').read_text())['projects']
 STYLE = '<link rel="stylesheet" href="/assets/v2/legal.css">'
 PAGES = {
 'site-privacy': ('Privacy on this site', '''
@@ -80,6 +87,34 @@ def nav_for(rel):
     """Which footer a page gets, from its path under public/."""
     return SITE_NAV if rel.startswith(PORTFOLIO) and not rel.startswith(APP_PAGES) else NAV
 
+def project_for(rel):
+    """The project whose /play/ folder holds this page (longest matching folder), or None."""
+    folder = '/' + rel.rsplit('/', 1)[0] + '/'
+    found = []
+    for p in PROJECTS:
+        if any(folder.startswith(x) for x in p.get('no_bar', ())):
+            continue
+        found += [(len(x), p) for x in p.get('paths') or [p['demo']] if x and folder.startswith(x)]
+    return max(found, key=lambda f: f[0])[1] if found else None
+
+def app_bar(p):
+    links = [('Write-up', p.get('writeup')), ('Source', p.get('repo') or p.get('source')), ('All projects', '/projects/')]
+    return ('<nav class="evolve-app-bar" aria-label="About this app"><a class="evolve-app-home" href="/">evolvetech.dev</a>'
+            f'<span aria-hidden="true">/</span><strong>{escape(p["name"])}</strong>'
+            + ''.join(f'<a href="{escape(href)}">{text}</a>' for text, href in links if href) + '</nav>')
+
+def with_app_bar(s, rel):
+    """Put the project's app bar before the legal links (or both in a corner menu); idempotent."""
+    s = BAR_RE.sub('', DOCK_RE.sub(lambda m: m.group(1), s))
+    p = project_for(rel) if rel.startswith('play/') else None
+    m = NAV_RE.search(s)
+    if not p or not m:
+        return s
+    if p.get('dock'):
+        menu = f'<details class="evolve-app-dock"><summary>{escape(p["name"])} on evolvetech.dev</summary>{app_bar(p)}{m.group(0)}</details>'
+        return s[:m.start()] + menu + s[m.end():]
+    return s[:m.start()] + app_bar(p) + '\n' + s[m.start():]
+
 def build():
     for slug, (title, body) in PAGES.items():
         out = ROOT/slug/'index.html'
@@ -96,6 +131,7 @@ def build():
             s = shell.apply(s, rel)
         nav = nav_for(rel)
         s = NAV_RE.sub(lambda _: nav, s, count=1) if NAV_RE.search(s) else s.replace('</body>', nav+'\n</body>', 1)
+        s = with_app_bar(s, rel)
         if STYLE not in s:
             s = s.replace('</head>', STYLE+'\n</head>', 1)
         page.write_text(s)
