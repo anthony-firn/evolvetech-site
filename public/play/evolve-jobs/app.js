@@ -147,7 +147,7 @@ function impactPolicy(p = {}) {
   const merged = { ...DEFAULT_IMPACT, ...p, categories: { ...DEFAULT_CATEGORIES, ...p.categories || {} } };
   if (!Number.isFinite(merged.exchangeRate) || merged.exchangeRate < 0 || merged.exchangeRate > 1) throw new Error("impact.exchangeRate must be between 0 and 1");
   if (!Number.isFinite(merged.minScore) || merged.minScore < -1 || merged.minScore > 1) throw new Error("impact.minScore must be between -1 and 1");
-  if (merged.minWorkplace !== null && !(merged.minWorkplace >= 1 && merged.minWorkplace <= 5)) throw new Error("impact.minWorkplace must be null or 1\u20135");
+  if (merged.minWorkplace !== null && !(merged.minWorkplace >= 1 && merged.minWorkplace <= 5)) throw new Error("impact.minWorkplace must be null or 1 to 5");
   for (const [name, c] of Object.entries(merged.categories)) {
     if (!Number.isFinite(c.weight) || c.weight < -1 || c.weight > 1 || !Array.isArray(c.terms) || c.terms.some((t) => typeof t !== "string" || !t.trim())) throw new Error(`Invalid impact category ${name}`);
   }
@@ -540,7 +540,7 @@ function rawLines(r) {
     `Live: ${j.title} at ${j.company} (${j.provider})`,
     line(r.posted, "Posted"),
     line(r.updated, "Updated"),
-    j.salaryMin ? `Posted pay: ${j.currency} ${pay.min.toLocaleString()} \u2013 ${pay.max ? pay.max.toLocaleString() : "undisclosed"} / year${j.payTiers?.length > 1 ? ` (lowest of ${j.payTiers.length} tiers)` : ""}${j.payTiers?.some((t) => t.kind === "base" && t.source === "description") ? " [read from the description text]" : ""}` : j.payField ? "Posted pay: not read as a plain annual base range" : "Posted pay: none given",
+    j.salaryMin ? `Posted pay: ${j.currency} ${pay.min.toLocaleString()} - ${pay.max ? pay.max.toLocaleString() : "undisclosed"} / year${j.payTiers?.length > 1 ? ` (lowest of ${j.payTiers.length} tiers)` : ""}${j.payTiers?.some((t) => t.kind === "base" && t.source === "description") ? " [read from the description text]" : ""}` : j.payField ? "Posted pay: not read as a plain annual base range" : "Posted pay: none given",
     `Location: ${j.location || "not stated"}${j.remote ? " (remote)" : ""}`,
     `Other open postings with the same title at this company: ${r.sameTitle} at the same location, ${r.sameTitleElsewhere} at other locations`,
     ...r.flags.length ? ["Flags:", ...r.flags.map((f) => `- ${f}`)] : ["Flags: none"],
@@ -8211,7 +8211,7 @@ function relayURLs(urls) {
     } catch {
       return true;
     }
-  })) throw new Error("Choose 1\u20138 wss:// relays");
+  })) throw new Error("Choose 1 to 8 wss:// relays");
   return urls;
 }
 function makeEvent(job, key) {
@@ -8317,10 +8317,10 @@ function render() {
     if (group({ result }) === 1 && shown !== 1) root.append(node("h3", `${REVIEW_GROUP[0].toUpperCase() + REVIEW_GROUP.slice(1)}: these listings pass your other rules, but no annual pay was posted or it could not be read. Read each post.`, "review"));
     shown = group({ result });
     const card = node("article", "", "job");
-    card.append(node("p", `${job.company} \xB7 ${job.location}${job.remote ? job.provider === "hn" ? " \xB7 Remote (where it is allowed is not read)" : " \xB7 Remote" : ""}`), node("h3", job.title || "Role not stated"));
+    card.append(node("p", `${job.company} | ${job.location}${job.remote ? job.provider === "hn" ? " | Remote (where it is allowed is not read)" : " | Remote" : ""}`), node("h3", job.title || "Role not stated"));
     const pay = result.pay;
-    card.append(node("p", pay?.min ? `${pay.currency} ${pay.min.toLocaleString()} \u2013 ${pay.max?.toLocaleString() || "undisclosed"} / year${pay.source === "description" ? " (read from the description)" : ""}${pay.tier ? ` \xB7 ${pay.tier}` : ""}${pay.note ? ` \xB7 ${pay.note.replace(/no tier names your region; lowest (\w+) tier used/, "lowest $1 tier shown (choosing a region is CLI only for now)")}` : ""}` : `Annual pay not confirmed${pay?.note ? ` \xB7 ${pay.note}` : ""}`, "pay"));
-    card.append(node("p", result.eligible ? "Matches your rules. Review the full employer requirements." : result.review ? job.payUnread ? "Needs review: this post has pay figures that could not be read. Check them. Everything else matches." : "Needs review: no annual pay posted. Everything else matches." : result.reasons.join(" \xB7 "), result.eligible ? "" : "reasons"));
+    card.append(node("p", pay?.min ? `${pay.currency} ${pay.min.toLocaleString()} - ${pay.max?.toLocaleString() || "undisclosed"} / year${pay.source === "description" ? " (read from the description)" : ""}${pay.tier ? ` | ${pay.tier}` : ""}${pay.note ? ` | ${pay.note.replace(/no tier names your region; lowest (\w+) tier used/, "lowest $1 tier shown (choosing a region is CLI only for now)")}` : ""}` : `Annual pay not confirmed${pay?.note ? ` | ${pay.note}` : ""}`, "pay"));
+    card.append(node("p", result.eligible ? "Matches your rules. Review the full employer requirements." : result.review ? job.payUnread ? "Needs review: this post has pay figures that could not be read. Check them. Everything else matches." : "Needs review: no annual pay posted. Everything else matches." : result.reasons.join(" | "), result.eligible ? "" : "reasons"));
     if (job.lowConfidence) card.append(node("p", "Unstructured Hacker News post: company, role and place were not read. Read the post.", "small"));
     if (job.provider === "hn") {
       const d = document.createElement("details");
@@ -8333,7 +8333,7 @@ function render() {
         u = null;
       }
       if (u && (u.protocol === "https:" || u.protocol === "http:")) {
-        const c = node("a", "First link in the post \u2197");
+        const c = node("a", "First link in the post");
         c.href = u.href;
         c.target = "_blank";
         c.rel = "noopener noreferrer nofollow";
@@ -8341,13 +8341,13 @@ function render() {
       } else if (job.contact) card.append(node("p", `Contact in post (not a link): ${job.contact}`, "small"));
     }
     if (job.listedAt) {
-      const p = node("p", `Posted ${formatDate(job.listedAt)} (${Math.max(0, Math.floor((Date.now() - job.listedAt) / 864e5))} days ago) \xB7 from the employer\u2019s ${job.listedField} field${job.updatedAt ? ` \xB7 updated ${formatDate(job.updatedAt)} (${job.updatedField})` : ""}`, "small");
+      const p = node("p", `Posted ${formatDate(job.listedAt)} (${Math.max(0, Math.floor((Date.now() - job.listedAt) / 864e5))} days ago) | from the employer's ${job.listedField} field${job.updatedAt ? ` | updated ${formatDate(job.updatedAt)} (${job.updatedField})` : ""}`, "small");
       p.title = [FIELD_HELP[job.listedField], job.updatedAt && FIELD_HELP[job.updatedField]].filter(Boolean).join(" ");
       card.append(p);
-    } else if (job.provider !== "hn") card.append(node("p", "Posting date not available (not given by the employer\u2019s API, or a relayed copy: refresh it from the employer).", "small"));
-    card.append(node("p", `${job.provider === "hn" && job.postedAt ? `Posted ${formatDate(job.postedAt)} \xB7 ` : ""}Fetched ${new Date(job.fetchedAt).toLocaleString()} \xB7 ${job.provider === "hn" ? "Unverified post by an HN user" : "Unverified until refreshed from employer"}`, "small"));
+    } else if (job.provider !== "hn") card.append(node("p", "Posting date not available (not given by the employer's API, or a relayed copy: refresh it from the employer).", "small"));
+    card.append(node("p", `${job.provider === "hn" && job.postedAt ? `Posted ${formatDate(job.postedAt)} | ` : ""}Fetched ${new Date(job.fetchedAt).toLocaleString()} | ${job.provider === "hn" ? "Unverified post by an HN user" : "Unverified until refreshed from employer"}`, "small"));
     if (!job.board.startsWith("fictional-")) {
-      const a = node("a", job.provider === "hn" ? "Open on Hacker News \u2197" : "Review employer listing \u2197");
+      const a = node("a", job.provider === "hn" ? "Open on Hacker News" : "Review employer listing");
       a.href = job.url;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
@@ -8400,7 +8400,7 @@ $("#export").addEventListener("click", () => {
 });
 $("#connect").addEventListener("click", async () => {
   $("#connect").disabled = true;
-  message("Requesting public listings from the selected relays\u2026");
+  message("Requesting public listings from the selected relays...");
   try {
     const received = await receive($("#relays").value.split(",").map((x) => x.trim()).filter(Boolean));
     jobs = [...new Map([...jobs, ...received].map((j) => [j.id, j])).values()];
@@ -8413,7 +8413,7 @@ $("#connect").addEventListener("click", async () => {
   }
 });
 $("#example").addEventListener("click", () => {
-  jobs = [{ version: 1, provider: "lever", board: "fictional-example", postingId: "example", id: "lever:fictional-example:example", title: "Fictional JavaScript engineer \u2014 example only", company: "Fictional company", location: "United States", remote: true, description: "Example JavaScript position. This is not a real vacancy.", salaryMin: 12e4, salaryMax: 155e3, currency: "USD", fetchedAt: Date.now() }];
+  jobs = [{ version: 1, provider: "lever", board: "fictional-example", postingId: "example", id: "lever:fictional-example:example", title: "Fictional JavaScript engineer (example only)", company: "Fictional company", location: "United States", remote: true, description: "Example JavaScript position. This is not a real vacancy.", salaryMin: 12e4, salaryMax: 155e3, currency: "USD", fetchedAt: Date.now() }];
   render();
   message("Fictional example loaded. It cannot be submitted to an employer.");
 });
@@ -8433,9 +8433,9 @@ $("#check").addEventListener("click", async () => {
 });
 $("#discover-hn").addEventListener("click", async () => {
   $("#discover-hn").disabled = true;
-  message("Fetching the Hacker News thread\u2026");
+  message("Fetching the Hacker News thread...");
   try {
-    const r = await discoverHN($("#hn-month").value.trim(), fetch, (n, total) => message(`Reading Hacker News comments ${n}/${total}\u2026`));
+    const r = await discoverHN($("#hn-month").value.trim(), fetch, (n, total) => message(`Reading Hacker News comments ${n}/${total}...`));
     r.jobs.forEach((j) => live.add(j));
     jobs = [...new Map([...jobs, ...r.jobs].map((j) => [j.id, j])).values()];
     render();
@@ -8449,11 +8449,11 @@ $("#discover-hn").addEventListener("click", async () => {
 $("#discover").addEventListener("click", async () => {
   const boards = [...new Set($("#boards").value.split(",").map((x) => x.trim()).filter(Boolean))];
   if (!boards.length || boards.length > 8) {
-    message("Enter 1\u20138 employer board names.");
+    message("Enter 1 to 8 employer board names.");
     return;
   }
   $("#discover").disabled = true;
-  message("Fetching current listings directly from employers\u2026");
+  message("Fetching current listings directly from employers...");
   const found = [], errors = [];
   try {
     for (const board of boards) {
@@ -8479,7 +8479,7 @@ $("#share").addEventListener("click", async () => {
     const urls = $("#relays").value.split(",").map((x) => x.trim()).filter(Boolean);
     const selected = jobs.filter((j) => !j.board.startsWith("fictional-") && j.provider !== "hn" && assess(j, policy).eligible).slice(0, 25);
     if (!selected.length) throw new Error("Find matching employer listings before sharing.");
-    message("Refreshing public listings from employers before sharing\u2026");
+    message("Refreshing public listings from employers before sharing...");
     const current = [];
     for (const board of new Set(selected.map((j) => `${j.provider}:${j.board}`))) {
       const live2 = await discover(board);

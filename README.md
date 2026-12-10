@@ -243,12 +243,13 @@ The static browser app performs role, qualification-keyword and annual-pay compa
 engine, fetches public Lever employer listings directly and can exchange signed public listings over Nostr.
 It caches its own assets for offline use; live discovery and applications still need network access.
 
-The downloadable Chromium companion extension stores a private profile and resume locally and submits
-supported Lever forms for explicitly enabled employers. It refreshes jobs from the employer, caps attempts,
-keeps duplicate protection and stops on unknown questions, consent controls and CAPTCHA. An optional Node
-worker is also available. Neither requires an EvolveTech application backend. Qualification keywords do not
+The downloadable Chromium companion extension stores a private profile and resume locally and fills
+supported Lever forms for explicitly enabled employers, then stops for the person's review: nothing is sent
+until they click the form's own Submit button (automatic submit is a separate setting, off by default). It
+refreshes jobs from the employer, caps attempts, keeps duplicate protection and stops on unknown questions,
+consent controls and CAPTCHA. An optional Node worker works the same way. Neither requires an EvolveTech application backend. Qualification keywords do not
 establish eligibility; the project is an early prototype tested on intercepted form fixtures, with no real
-applications submitted during development. Donations link to Fairground’s existing shared support flow.
+applications submitted during development. Its support link goes to `/support/`, shared by every project.
 
 Rebuild with `python3 tools/build_demos.py evolve-jobs --local-source /path/to/evolve-jobs`.
 This requires Rust with `wasm32-unknown-unknown`, Node.js 22.13+, Python 3 and Playwright Chromium.
