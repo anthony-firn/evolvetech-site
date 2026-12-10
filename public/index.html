@@ -148,31 +148,46 @@
       <div class="shell">
         <div class="section-head reveal">
           <div><p class="label">Infrastructure</p><h2 id="eng-title">This website is a small distributed system.</h2></div>
-          <p>Two CDNs hold identical copies, and two DNS providers answer for the domain. A monitor on AWS Lambda checks both CDNs over HTTPS every minute, moves traffic if the primary fails, and waits for ten healthy minutes before moving back.</p>
+          <p>Two CDNs hold identical copies, and two DNS providers answer for the domain. A monitor on AWS Lambda checks both CDNs over HTTPS every minute, moves traffic if the primary fails, and waits for ten healthy minutes before moving back. Mail has its own path, and both DNS providers serve its records.</p>
         </div>
         <div class="arch reveal">
-          <svg id="arch-svg" viewBox="0 0 960 330" role="img" aria-labelledby="arch-title arch-desc">
+          <svg id="arch-svg" viewBox="0 0 960 470" role="img" aria-labelledby="arch-title arch-desc">
             <title id="arch-title">Hosting architecture</title>
-            <desc id="arch-desc">GitHub Actions deploys the same files to Netlify and to Bunny Storage and renews one Let's Encrypt certificate for both CDNs. A monitor on AWS Lambda probes both CDNs every minute and points the www record in Bunny DNS and Route 53 at a healthy one.</desc>
-            <path class="wire" d="M190 165 C 260 165, 260 70, 340 70"/><path class="wire" d="M190 165 C 260 165, 260 260, 340 260"/>
-            <path class="flow ember" d="M190 165 C 260 165, 260 70, 340 70"/><path class="flow ember" d="M190 165 C 260 165, 260 260, 340 260"/>
-            <path class="wire" d="M540 70 C 600 70, 610 165, 660 165"/><path class="wire" d="M540 260 C 600 260, 610 165, 660 165"/>
-            <path class="flow cyan" d="M540 70 C 600 70, 610 165, 660 165"/><path class="flow cyan" d="M540 260 C 600 260, 610 165, 660 165"/>
-            <path class="wire" d="M830 165 L 870 165"/><path class="flow cyan" d="M830 165 L 870 165"/>
-            <path class="wire" d="M440 110 L 440 220"/><path class="flow violet" d="M440 110 L 440 220"/>
-            <g class="node hot"><rect x="20" y="125" width="170" height="80" rx="12"/><text x="40" y="160">GitHub Actions</text><text class="sub" x="40" y="182">deploy, certificates</text></g>
-            <g class="node" id="arch-netlify"><rect x="340" y="30" width="200" height="80" rx="12"/><text x="360" y="65">Netlify</text><text class="sub" x="360" y="87">primary copy</text></g>
-            <g class="node" id="arch-bunny"><rect x="340" y="220" width="200" height="80" rx="12"/><text x="360" y="255">Bunny CDN</text><text class="sub" x="360" y="277">independent standby</text></g>
-            <g class="node cool"><rect x="660" y="125" width="170" height="80" rx="12"/><text x="678" y="160">Bunny + Route 53</text><text class="sub" x="678" y="182">DNS, 60 s TTL</text></g>
+            <desc id="arch-desc">GitHub Actions deploys the same files to Netlify and to Bunny Storage and renews one Let's Encrypt certificate for both CDNs. A monitor on AWS Lambda probes both CDNs every minute, with a GitHub Actions schedule as a backup, and points the www record at a healthy CDN in both DNS providers: Bunny DNS with two name servers and Route 53 with four. Mail comes in through Forward Email's two MX hosts to Evolve Inbox on Netlify and goes out through Resend; both DNS providers serve the mail records.</desc>
+            <path class="wire" d="M180 160 C 250 160, 250 70, 320 70"/><path class="wire" d="M180 160 C 250 160, 250 260, 320 260"/>
+            <path class="flow ember" d="M180 160 C 250 160, 250 70, 320 70"/><path class="flow ember" d="M180 160 C 250 160, 250 260, 320 260"/>
+            <path class="wire" d="M520 70 C 590 70, 590 165, 620 165"/><path class="wire" d="M520 260 C 590 260, 590 165, 620 165"/>
+            <path class="flow cyan" d="M520 70 C 590 70, 590 165, 620 165"/><path class="flow cyan" d="M520 260 C 590 260, 590 165, 620 165"/>
+            <path class="wire" d="M620 165 C 642 165, 640 108, 660 108"/><path class="wire" d="M620 165 C 642 165, 640 222, 660 222"/>
+            <path class="flow cyan" d="M620 165 C 642 165, 640 108, 660 108"/><path class="flow cyan" d="M620 165 C 642 165, 640 222, 660 222"/>
+            <path class="wire" d="M830 108 C 852 108, 850 165, 870 165"/><path class="wire" d="M830 222 C 852 222, 850 165, 870 165"/>
+            <path class="flow cyan" d="M830 108 C 852 108, 850 165, 870 165"/><path class="flow cyan" d="M830 222 C 852 222, 850 165, 870 165"/>
+            <circle class="joint" cx="620" cy="165" r="3"/>
+            <path class="wire" d="M420 110 L 420 220"/><path class="flow violet" d="M420 110 L 420 220"/>
+            <g class="node hot"><rect x="20" y="120" width="160" height="80" rx="12"/><text x="38" y="155">GitHub Actions</text><text class="sub" x="38" y="177">deploy, certificates</text></g>
+            <g class="node" id="arch-netlify"><rect x="320" y="30" width="200" height="80" rx="12"/><text x="340" y="65">Netlify</text><text class="sub" x="340" y="87">primary copy</text></g>
+            <g class="node" id="arch-bunny"><rect x="320" y="220" width="200" height="80" rx="12"/><text x="340" y="255">Bunny CDN</text><text class="sub" x="340" y="277">independent standby</text></g>
+            <text class="sub" x="432" y="150">health probes</text><text class="sub" x="432" y="168">Lambda, every minute</text><text class="sub" x="432" y="186">Actions as backup</text>
+            <text class="sub" x="660" y="62">two DNS providers, 60 s TTL</text>
+            <g class="node cool"><rect x="660" y="75" width="170" height="66" rx="12"/><text x="678" y="104">Bunny DNS</text><text class="sub" x="678" y="124">2 name servers</text></g>
+            <g class="node cool"><rect x="660" y="189" width="170" height="66" rx="12"/><text x="678" y="218">Route 53</text><text class="sub" x="678" y="238">4 name servers</text></g>
             <g class="node"><rect x="870" y="135" width="80" height="60" rx="12"/><text x="890" y="170">You</text></g>
-            <text class="sub" x="452" y="160">health probes</text><text class="sub" x="452" y="180">Lambda, every minute</text>
+            <path class="lane" d="M20 322 L 950 322"/><text class="sub" x="20" y="344">MAIL</text>
+            <path class="wire" d="M950 395 L 830 395"/><path class="flow cyan" d="M950 395 L 830 395"/><text class="sub" x="848" y="385">senders</text>
+            <path class="wire" d="M660 395 L 520 395"/><path class="flow cyan" d="M660 395 L 520 395"/>
+            <g class="node"><rect x="20" y="360" width="160" height="70" rx="12"/><text x="38" y="390">Resend</text><text class="sub" x="38" y="411">outbound mail</text></g>
+            <g class="node"><rect x="320" y="360" width="200" height="70" rx="12"/><text x="340" y="390">Evolve Inbox</text><text class="sub" x="340" y="411">on Netlify</text></g>
+            <g class="node cool"><rect x="660" y="360" width="170" height="70" rx="12"/><text x="678" y="390">Forward Email</text><text class="sub" x="678" y="411">MX: mx1 and mx2</text></g>
+            <text class="sub" x="20" y="458">MX, SPF, DKIM, DMARC and bounce records are served by both DNS providers.</text>
           </svg>
-          <ol class="evidence-flow arch-steps"><li>GitHub Actions<br><small>deploys, renews certificates</small></li><li>Netlify + Bunny<br><small>two independent copies</small></li><li>Lambda monitor<br><small>probes both every minute</small></li><li>Bunny DNS + Route 53<br><small>points www at a healthy CDN</small></li></ol>
+          <ol class="evidence-flow arch-steps"><li>GitHub Actions<br><small>deploys, renews certificates</small></li><li>Netlify + Bunny<br><small>two independent copies</small></li><li>Lambda monitor<br><small>probes both every minute, GitHub Actions as backup</small></li><li>Bunny DNS + Route 53<br><small>six name servers; www points at a healthy CDN</small></li><li>Forward Email<br><small>mail in on mx1 and mx2</small></li><li>Resend<br><small>mail out</small></li></ol>
           <dl class="arch-facts">
             <div><dt>Deploys</dt><dd>Same files to both CDNs, verified by hash</dd></div>
             <div><dt>Failover</dt><dd>Three failed checks switch DNS, if the standby is healthy</dd></div>
             <div><dt>Recovery</dt><dd>Ten minutes of healthy probes before returning</dd></div>
+            <div><dt>DNS</dt><dd>Bunny and Route 53 both answer; www moves in both zones</dd></div>
             <div><dt>Certificates</dt><dd>DNS-validated in both zones, installed on both CDNs</dd></div>
+            <div><dt>Mail</dt><dd>Two Forward Email MX hosts in, Resend out, records in both zones</dd></div>
           </dl>
           <p><a href="/projects/site-delivery/">The two bugs this setup hit, and their fixes</a></p>
           <p class="served">Right now you're being served by <b id="served-by">...</b></p>
