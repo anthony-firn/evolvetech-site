@@ -36,10 +36,10 @@ if (globalThis.document) {
       readJSON('/fairground/wallet/config').then(value => {
         const state = checkoutState(value);
         checkout.textContent = state.buy ? `Card checkout is configured. ${state.sell ? 'Bank cash-out is configured too.' : 'Bank cash-out is not configured.'} Your provider determines eligibility and fees.` : 'Card/bank checkout is not available here yet. Follow the ALGO transfer steps above.';
-      }, () => { checkout.textContent = 'Card/bank configuration could not be verified. Use the ALGO transfer instructions; do not assume checkout is available.'; }),
+      }, () => { checkout.textContent = 'Card/bank configuration could not be verified. Use the ALGO transfer instructions. Do not assume checkout is available.'; }),
       readJSON(`https://mainnet-idx.4160.nodely.dev/v2/accounts/${address}/assets?asset-id=31566704`).then(value => {
-        fund.textContent = fundCanReceive(value) ? 'The shared fund can receive native USDC on Algorand. This checks the recipient, not your own wallet.' : 'The shared fund cannot receive USDC yet. Its owner must finish wallet setup; visitor donations stay gated.';
-      }, () => { fund.textContent = 'Fund readiness could not be verified. Check again later; an unavailable status is not proof that setup failed.'; }),
+        fund.textContent = fundCanReceive(value) ? 'The shared fund can receive native USDC on Algorand. This checks the recipient, not your own wallet.' : 'The shared fund cannot receive USDC yet. Its owner must finish wallet setup. Visitor donations stay gated.';
+      }, () => { fund.textContent = 'Fund readiness could not be verified. Check again later. An unavailable status is not proof that setup failed.'; }),
     ]);
     button.disabled = false;
   });
