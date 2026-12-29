@@ -1,0 +1,8 @@
+{
+  "source": "https://github.com/anthony-firn/evolve-inbox.git",
+  "commit": "d6147adb6c5ee18f015326fd36a67a66a27d9df4",
+  "site_overlay": {
+    "tool": "tools/build_legal.py",
+    "purpose": "Privacy, use, reporting and security navigation"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "source": "https://github.com/anthony-firn/evolve-hosting.git",
+  "commit": "b63ea0122896a6a3757bf1836cd8bc74a2ce1b0a",
+  "site_overlay": {
+    "tool": "tools/build_legal.py",
+    "purpose": "Privacy, use, reporting and security navigation"
+  }
+}

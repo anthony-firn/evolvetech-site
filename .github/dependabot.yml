@@ -1,0 +1,27 @@
+# Weekly update pull requests. Each runs the normal pull-request check and deploys only when merged.
+# The cooldown waits a week after a release before proposing it, so a bad release is usually pulled first.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+  # The functions' runtime dependencies (bundled into /mail and the other functions).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  # The Netlify CLI that the deploy runs (tools/netlify-cli/package-lock.json).
+  - package-ecosystem: npm
+    directory: /tools/netlify-cli
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

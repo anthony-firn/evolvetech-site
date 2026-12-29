@@ -1,0 +1,56 @@
+name: Check public site
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --test netlify/lib/evolve-inbox/test/*.test.mjs
+      - run: node --test tools/test_fairground_edge.mjs
+      - run: node --test tools/test_function_headers.mjs
+      - run: node --test tools/test_mail.mjs
+      - run: node --test demos/probate/tests/*.test.mjs
+      - run: python3 tools/test_jobs_csp.py
+      - run: python3 tools/test_hosting_csp.py
+      - run: python3 tools/test_llm_csp.py
+      - run: python3 tools/test_developer_kits.py
+      - run: python3 tools/test_case_law_csp.py
+      - run: python3 tools/test_health_csp.py
+      - run: python3 tools/test_drive_csp.py
+      - run: python3 tools/test_app_hosts.py
+      - run: node --test tools/test_app_hosts.mjs tools/test_move.mjs
+      - run: python3 tools/test_take_home_csp.py
+      - run: python3 tools/test_offer_compare_csp.py
+      - run: python3 tools/test_splatweave_csp.py
+      - run: python3 tools/test_percolation_a11y.py --static
+      - run: python3 tools/test_header_parity.py
+      - run: python3 tools/test_base_rules_first.py
+      - run: python3 tools/test_netlify_deploy.py
+      - run: python3 tools/test_workflows.py
+      - run: node --test netlify/lib/open-case-law/search.test.mjs tools/test_case_law_engine.mjs
+      - run: node --test tools/test_wallet_setup.mjs
+      - run: node --test tools/test_proof_state.mjs
+      - run: python3 tools/verify_portfolio.py
+      - run: python3 tools/test_legal.py
+      - run: python3 tools/test_shell.py
+      - run: python3 tools/test_sync_inbox.py
+      - run: node tools/test_retirement_lab.mjs
+      - run: node tools/test_rent_vs_buy.mjs
+      - run: python3 tools/test_sync_take_home_check.py
+      - run: node tools/test_offer_compare.mjs
+      - run: python3 tools/test_demo_freshness.py
+      - run: python3 tools/test_release.py
+      - name: Demo freshness (warns only)
+        run: python3 tools/check_demo_freshness.py
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

@@ -1,0 +1,12 @@
+{
+  "source": "https://github.com/anthony-firn/fairground.git",
+  "commit": "2a54e5d2f986401e390664688b257f14fc9a0a03",
+  "build": "npm run gateway:build",
+  "files_sha256": {
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "ads-S5i8ocB_.js": "a53b2557ae8dd63b88bf6b4bdaf13e20a5522e2c2efc2dc42d3aeca39888d5c5",
+    "fairground-gateway.js": "da3abf08053594ca558782524bf7965f0698f9286146392ea8a405527a8a9d9e",
+    "pq-Dea4j2eJ.js": "5f585740d14c7309d72d1ed20dc5b83efcbff49331a142b83bbec8d4a844bcc1",
+    "pricing-Dk-wzCdh.js": "7c644dca63c57df6550b951f63fc2e21e2092e680a7ee826652564daf8de74b7"
+  }
+}

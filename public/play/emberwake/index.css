@@ -1,0 +1,12 @@
+html,body { margin:0; width:100%; height:100%; background:#090b10; color:#efdbbc; overflow:hidden; }
+#canvas { display:block; outline:none; }
+#status { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:radial-gradient(ellipse at center,#251b1a,#090b10 68%); font-family:Georgia,serif; }
+#ember-brand { text-align:center; }
+.ember-mark { display:block; font-size:72px; color:#e9a65d; text-shadow:0 0 50px #b74c2d; }
+h1 { font-size:clamp(32px,7vw,64px); letter-spacing:.18em; font-weight:normal; margin:20px 0; }
+p { font:11px system-ui,sans-serif; letter-spacing:.4em; color:#c49b74; }
+small { display:block; margin-top:52px; color:#a99a8a; font:13px system-ui,sans-serif; }
+#status-progress { margin:22px auto; width:min(300px,75vw); height:5px; border:0; background:#312723; accent-color:#dfa768; }
+#status-progress::-webkit-progress-bar { background:#312723; }
+#status-progress::-webkit-progress-value { background:#dfa768; }
+#status-notice { display:none; max-width:560px; margin:20px; font:14px/1.5 system-ui,sans-serif; text-align:center; color:#efb5a3; }

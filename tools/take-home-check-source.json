@@ -1,0 +1,27 @@
+{
+  "source": "https://github.com/anthony-firn/take-home-check",
+  "tag": "v0.2.1",
+  "commit": "4608b97c2cc046ca58ddd5f453108bde718c31f7",
+  "files_sha256": {
+    "public/play/take-home-check/app.js": "4dc1f1a0be81ae15011ce3be550656c382ef59d540b8fe5f5a21dd825027b73f",
+    "public/play/take-home-check/collect.mjs": "d397e365333017f7144cf3cd27706d3293e385b74895844591e7bcdbcd67a290",
+    "public/play/take-home-check/rules.mjs": "4f34727f76a2d6f65ca52a02572a3909630e676d7f8c2e5c8b99eb3198915ef6",
+    "tools/fixtures/take-home/clean/.vscode/tasks.json": "2d6dc07db768cbdb66b9f028262a92053c68ce4325f0329caf320c2b90444b59",
+    "tools/fixtures/take-home/clean/README.md": "87e92d516aae6922096f5f2dfbdf4e36c89bc77deaa9958134f9f6ad361ebe9b",
+    "tools/fixtures/take-home/clean/package.json": "561c46b4d3109473ccbdfb2a234b7889fa400cf19e8f7f71a53d9fd4eaaa809c",
+    "tools/fixtures/take-home/clean/src/main.js": "287fe4d8500560c90264b51befe4c1f9d0bdce09144b4ec01da97bf9ab316a3d",
+    "tools/fixtures/take-home/clean/vite.config.js": "8f760446b659a9fdc0bf5dff702819536aff3a57e764ab043147007011a9850e",
+    "tools/fixtures/take-home/malicious/.npmrc": "61d240e21b51c147fee5cdca7edbce0f20482427712bdf0c50b083887f2b24c5",
+    "tools/fixtures/take-home/malicious/.vscode/settings.json": "e42147019bae1e0556ea81b983cefab42e4bb01ca17cc7c78db6b34d56786816",
+    "tools/fixtures/take-home/malicious/.vscode/tasks.json": "cb2c5a1b2ba624879b2889695d49beeaf9d5e01b17d72ac25365e91e2dd092bd",
+    "tools/fixtures/take-home/malicious/assets/AE.svg": "61dfc09ca07602015b25430e8e009f68aea3d303644c768b73bc28b6d391b2a0",
+    "tools/fixtures/take-home/malicious/assets/logo.png": "8253d278d5847f572035d4ee16ddbc59b5675de667fafedbf8cca394368347f2",
+    "tools/fixtures/take-home/malicious/package-lock.json": "be881ed5f222161e2aed03ae0e60d9a3d1a515c3dd8ee679c2dbfc07d12b6a0b",
+    "tools/fixtures/take-home/malicious/package.json": "62ed2b452b7f0f30caebabeb2fa08d1fed497e1478c44260c2f96f9202f3e5bc",
+    "tools/fixtures/take-home/malicious/postcss.config.mjs": "196988c2ef416d20cf9cefe40a217bfb8ff9a4785dc79667f55bae410effb5b6",
+    "tools/fixtures/take-home/malicious/server/bidi.js": "74e897bd6beff17d9b9706969440688af4f2cbc24515c7c64c4f40c36c9c9ace",
+    "tools/fixtures/take-home/malicious/server/index.js": "7c211f06e2c615ef0f8d77660fe682b281c3bfa5b5658c779a9d82694cceb78a",
+    "tools/fixtures/take-home/malicious/setup.exe": "3321675705932e37c55c0ba4b0870788177e3f5670b9d7ea7a3206e287dd5ead",
+    "tools/fixtures/take-home/malicious/tailwind.config.js": "13b96c8c7b61e57e8733009a864d8a510353e6b00a107c087a9e30da9c945784"
+  }
+}

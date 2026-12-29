@@ -1,0 +1,55 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::evolvetech-dev-certificates-103156383756/acme-state.tar.gz"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "route53:ChangeResourceRecordSets"
+      ],
+      "Resource": "arn:aws:route53:::hostedzone/Z0149185AV75JWIJUZCX",
+      "Condition": {
+        "ForAllValues:StringEquals": {
+          "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
+            "_acme-challenge.www.evolvetech.dev",
+            "_acme-challenge.evolvetech.dev",
+            "_acme-challenge.drive.evolvetech.dev",
+            "_acme-challenge.health.evolvetech.dev",
+            "_acme-challenge.mail.evolvetech.dev"
+          ],
+          "route53:ChangeResourceRecordSetsRecordTypes": [
+            "TXT"
+          ],
+          "route53:ChangeResourceRecordSetsActions": [
+            "UPSERT",
+            "DELETE"
+          ]
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "lambda:UpdateFunctionCode"
+      ],
+      "Resource": "arn:aws:lambda:us-east-1:103156383756:function:evolvetech-monitor"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "sts:GetFederationToken"
+      ],
+      "Resource": [
+        "arn:aws:sts::103156383756:federated-user/evolvetech-certificates",
+        "arn:aws:sts::103156383756:federated-user/evolvetech-monitor"
+      ]
+    }
+  ]
+}

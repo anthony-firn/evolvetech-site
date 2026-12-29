@@ -1,0 +1,86 @@
+# Renews the site's TLS certificates on this machine without GitHub Actions: hosting.yml's certificates job, run by
+# tools/release.py (main's copy, never your checkout's) from a fresh worktree of the authority's main. Started daily
+# by evolvetech-certificates.timer; install all three files as docs/local-release.md describes (copy them, do not
+# link them).
+[Unit]
+Description=Renew evolvetech.dev's TLS certificates (hosting.yml job certificates, tools/release.py)
+# A desktop notification, and a record if release.py made none (the fetch of main failed, a kill, a timeout).
+OnFailure=evolvetech-certificates-failed.service
+
+[Service]
+Type=oneshot
+# Your clone of the site's private repository: its git data and remotes are used, never its working tree. If it
+# is elsewhere, set this and the BindPaths= below to its .git with systemctl --user edit (see the docs).
+Environment=EVOLVETECH_REPO=%h/Dev/evolvetech.dev
+# Whose main runs (release.py --remote): origin, GitHub. While GitHub is down, set EVOLVETECH_AUTHORITY=local and
+# EVOLVETECH_FETCH=%h/.local/state/evolvetech-release/authority.git (systemctl --user edit, see the docs).
+Environment=EVOLVETECH_AUTHORITY=origin
+Environment=EVOLVETECH_FETCH=origin
+# The user manager's PATH can lack ~/.local/bin, where the AWS CLI is often installed. No terminal: git must
+# never wait for a password.
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=GIT_TERMINAL_PROMPT=0
+# The worktree, in memory (%t), removed when the service stops however it stops. The state folder (release.py's
+# records, check records and run log) is %S/evolvetech-release, made private if it is not.
+RuntimeDirectory=evolvetech-certificates
+RuntimeDirectoryMode=0700
+StateDirectory=evolvetech-release
+StateDirectoryMode=0700
+# main's release.py alone, in a worktree that is removed afterwards (prune forgets one a crash left behind, and
+# --force replaces one still registered). Hooks never run. The job's steps run on a copy of main that release.py
+# exports itself.
+ExecStartPre=/usr/bin/git -c core.hooksPath=/dev/null -C ${EVOLVETECH_REPO} worktree prune
+ExecStartPre=/usr/bin/git -c core.hooksPath=/dev/null -C ${EVOLVETECH_REPO} fetch --quiet --no-tags ${EVOLVETECH_FETCH} +refs/heads/main:refs/remotes/${EVOLVETECH_AUTHORITY}/main
+ExecStartPre=/usr/bin/git -c core.hooksPath=/dev/null -C ${EVOLVETECH_REPO} worktree add --quiet --force --detach --no-checkout %t/evolvetech-certificates/main refs/remotes/${EVOLVETECH_AUTHORITY}/main
+ExecStartPre=/usr/bin/git -c core.hooksPath=/dev/null -C %t/evolvetech-certificates/main checkout --quiet HEAD -- tools/release.py
+ExecStart=/usr/bin/python3 -I %t/evolvetech-certificates/main/tools/release.py --remote ${EVOLVETECH_AUTHORITY} certificates
+ExecStopPost=-/usr/bin/git -c core.hooksPath=/dev/null -C ${EVOLVETECH_REPO} worktree remove --force %t/evolvetech-certificates/main
+# The job may take 30 minutes; on a stop, SIGTERM reaches release.py alone first, so it ends its steps, removes
+# its temporary files and records the run.
+TimeoutStartSec=45min
+KillMode=mixed
+
+# Hardening, each line tested with release.py's sandbox (bubblewrap in a user namespace of its own, and Landlock)
+# inside. The service runs in a user namespace (PrivateUsers=) with the system read-only and an empty home
+# (ProtectHome=tmpfs) holding only what release.py itself needs:
+#  - written: the clone's git data (but not its config or hooks) and the state folder (StateDirectory=);
+#  - read: the AWS CLI's config and keys, and its program; gh's sign-in (the clone's credential helper asks gh for
+#    the owner's token); your release.json; the session bus (gh reads the token from the keyring through it).
+# Nothing in ~/.aws is written: unattended, release.py accepts only an IAM user's keys, which need no sign-in
+# cache. ~/.ssh is not there: certificates makes no backup. /tmp is the service's own (PrivateTmp=, removed when
+# it stops: the export of main and Lego; the keys stay in memory, see MEMORY_TMP in release.py).
+# Left out, because bubblewrap then fails: ProtectKernelTunables=, ProtectKernelLogs= and
+# ProtectHostname= (each covers part of /proc, and the kernel then refuses the fresh /proc bubblewrap mounts),
+# RestrictNamespaces= (bubblewrap makes user, mount, PID, network, IPC, UTS and cgroup namespaces) and an
+# allow-list SystemCallFilter= such as @system-service, with or without @mount (it kills the service: bubblewrap
+# needs calls outside those sets). Not available to a user service (tested): IPAddressDeny= is not applied (Landlock
+# limits the ports), and PrivateIPC= fails to mount /dev/mqueue, so the service would not start.
+PrivateUsers=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindPaths=-%h/Dev/evolvetech.dev/.git
+BindReadOnlyPaths=-%h/Dev/evolvetech.dev/.git/config -%h/Dev/evolvetech.dev/.git/hooks
+BindReadOnlyPaths=-%h/.aws/config -%h/.aws/credentials -%h/.local/bin -%h/.local/lib/aws-cli
+BindReadOnlyPaths=-%h/.config/gh -%h/.config/evolvetech/release.json %t/bus
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectClock=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=~@clock @cpu-emulation @debug @module @obsolete @raw-io @reboot @swap
+SystemCallErrorNumber=EPERM
+KeyringMode=private
+UMask=0077
+# Background work: it must not slow the laptop down.
+Nice=10
+CPUWeight=20
+MemoryMax=2G

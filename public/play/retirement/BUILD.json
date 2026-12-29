@@ -1,0 +1,8 @@
+{
+  "source": "https://github.com/anthony-firn/retirement-research.git",
+  "commit": "9fe6550146bfd3824262699907b59eaa9a0f7b85",
+  "site_overlay": {
+    "tool": "tools/build_legal.py",
+    "purpose": "Privacy, use, reporting and security navigation"
+  }
+}

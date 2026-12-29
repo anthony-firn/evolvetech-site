@@ -1,0 +1,12 @@
+# Starts evolvetech-certificates.service once a day. Persistent=true runs a day missed while the laptop was off at
+# the next start; the random delay spreads the run and leaves time for the network after a wake-up or login.
+[Unit]
+Description=Daily TLS certificate renewal for evolvetech.dev
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

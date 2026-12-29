@@ -1,0 +1,16 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.netlify/
+.wrangler/
+.bunny/
+.lego/
+*.key
+*.pem
+node_modules/
+__pycache__/
+*.pyc
+
+!public/play/evolve-hosting/publisher.pub.pem
+!public/play/evolve-hosting/example/__evolve/publisher.pub.pem

@@ -1,0 +1,11 @@
+{
+  "source": "splatweave/maker/web",
+  "commit": "841775f43c061cd8a509f9a01aea1b73f4e8b01e",
+  "modified": false,
+  "built_by": "copied: the maker needs no build",
+  "runtime": "ONNX Runtime Web 1.31.0-dev.20260914 (npm onnxruntime-web@1.31.0-dev.20260914-8d85527a0); its .wasm is served from Bunny (bunny-only/)",
+  "site_overlay": {
+    "tool": "tools/build_legal.py",
+    "purpose": "Privacy, use, reporting and security navigation"
+  }
+}

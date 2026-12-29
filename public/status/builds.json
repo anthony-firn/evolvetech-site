@@ -1,0 +1,66 @@
+{
+ "/play/evolve-inbox/": {
+  "source": "https://github.com/anthony-firn/evolve-inbox.git",
+  "commit": "d6147adb6c5ee18f015326fd36a67a66a27d9df4"
+ },
+ "/play/splatweave/make/": {
+  "source": "splatweave/maker/web",
+  "commit": "841775f43c061cd8a509f9a01aea1b73f4e8b01e",
+  "modified": false
+ },
+ "/play/evolve-llm/": {
+  "source": "https://github.com/anthony-firn/evolve-llm",
+  "commit": "733c81746edb363924e09c7c5fbe7ffdf53e7197"
+ },
+ "/play/take-home-check/": {
+  "source": "https://github.com/anthony-firn/take-home-check",
+  "commit": "4608b97c2cc046ca58ddd5f453108bde718c31f7",
+  "tag": "v0.2.1"
+ },
+ "/play/evolve-health/": {
+  "source": "https://github.com/anthony-firn/evolve-health.git",
+  "commit": "33904638915511e7b5ba5f4c53656ec2c22200ac"
+ },
+ "/play/evolve-drive/": {
+  "source": "https://github.com/anthony-firn/evolve-drive.git",
+  "commit": "aa4d17c2ccdbae14cf8eca90cdf9608e922c192f",
+  "modified": false
+ },
+ "/play/evolve-hosting/": {
+  "source": "https://github.com/anthony-firn/evolve-hosting.git",
+  "commit": "b63ea0122896a6a3757bf1836cd8bc74a2ce1b0a"
+ },
+ "/play/open-case-law/": {},
+ "/play/evolve-jobs/": {
+  "source": "https://github.com/anthony-firn/evolve-jobs.git",
+  "commit": "baaa5a19c1e129b6801331397b3c46d8e903bb10"
+ },
+ "/play/retirement/": {
+  "source": "https://github.com/anthony-firn/retirement-research.git",
+  "commit": "9fe6550146bfd3824262699907b59eaa9a0f7b85"
+ },
+ "/play/symmetry-forge/": {
+  "source": "https://github.com/anthony-firn/symmetry-forge.git",
+  "commit": "3b1b00450129c74c54e621f3b947a5b35258e572"
+ },
+ "/play/emergence/": {
+  "source": "https://github.com/anthony-firn/emergence.git",
+  "commit": "481f59821f1285810c4853437b7d37454b43d970"
+ },
+ "/play/emberwake/": {
+  "source": "https://github.com/anthony-firn/emberwake.git",
+  "commit": "7e083b69b58579bf41baa3ab8a79d469c2013ad0",
+  "modified": true
+ },
+ "/play/pulse-pop/": {
+  "source": "https://github.com/anthony-firn/pulse-pop.git",
+  "commit": "72db34fd58333243a24c0185cc4fb7086ed4c95c"
+ },
+ "/play/fairground/": {
+  "source": "https://github.com/anthony-firn/fairground.git",
+  "commit": "2a54e5d2f986401e390664688b257f14fc9a0a03"
+ },
+ "/play/probate/": {
+  "source": "demos/probate/web"
+ }
+}

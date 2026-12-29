@@ -1,0 +1,8 @@
+{
+  "source": "https://github.com/anthony-firn/de111.git",
+  "commit": "888082d6be00d7463b9b5f2417ab2699ae35a1f3",
+  "site_overlay": {
+    "tool": "tools/build_legal.py",
+    "purpose": "Privacy, use, reporting and security navigation"
+  }
+}

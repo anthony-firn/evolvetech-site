@@ -1,0 +1,63 @@
+/* "When does a network connect?" (/play/percolation/), layered on style.css and demo.css.
+   Chart colours: categorical blue and orange, checked for colour-vision separation. Every drawn colour,
+   idle links included, has at least 3:1 contrast against the panel surface in both themes
+   (tools/test_percolation_a11y.py checks this). */
+.perc{
+  --surface-0:var(--bg);--surface-1:var(--surface);--text-primary:var(--text);--text-secondary:var(--muted);--rule:var(--line-2);
+  --idle:#5c6679;--series-1:#338ced;--series-2:#e76624;--badge:rgba(51,140,237,.12);
+}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .perc{--idle:#919191;--series-1:#257de0;--series-2:#e3631f;--badge:#e8f1fc}}
+:root[data-theme=light] .perc{--idle:#919191;--series-1:#257de0;--series-2:#e3631f;--badge:#e8f1fc}
+
+.perc h2{font-size:clamp(1.35rem,2.4vw,1.7rem);margin:56px 0 10px}
+.perc p{max-width:72ch;margin:6px 0 12px}
+.perc .lede{margin-bottom:8px}
+.perc .controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;background:var(--surface-1);border:1px solid var(--rule);border-radius:14px;padding:14px 18px;margin:28px 0 16px;position:sticky;top:8px;z-index:2}
+/* On short windows (a phone held sideways, or 200% to 400% zoom) a sticky bar would cover too much of the page. */
+@media (max-height:500px){.perc .controls{position:static}}
+.perc .controls label{font-weight:600}
+.perc .controls input[type=range]{flex:1 1 220px;accent-color:var(--series-1);min-height:32px}
+.perc .controls output{font:600 1rem var(--mono);min-width:5ch}
+.perc button{font:500 .88rem var(--body);color:var(--text-primary);background:var(--tint);border:1px solid var(--rule);border-radius:10px;padding:8px 14px;min-height:40px;cursor:pointer}
+.perc button:hover{background:var(--tint-2)}
+.perc .panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.perc .panels{grid-template-columns:1fr}}
+.perc .panel{background:var(--surface-1);border:1px solid var(--rule);border-radius:14px;padding:16px}
+.perc .panel h2{margin:0 0 4px;font-size:1.1rem;letter-spacing:-.01em}
+.perc .panel .sub{margin:0 0 10px;color:var(--text-secondary);font-size:.9rem}
+.perc .key{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:8px}
+.perc .key-1{background:var(--series-1)}
+.perc .key-2{background:var(--series-2)}
+.perc canvas{width:100%;height:auto;display:block;border-radius:6px}
+.perc .readout{margin-top:10px;font-size:.95rem}
+.perc .readout strong{font:600 1.1rem var(--mono)}
+.perc .chart{background:var(--surface-1);border:1px solid var(--rule);border-radius:14px;padding:14px;position:relative}
+.perc .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.88rem;color:var(--text-secondary);margin:0 0 6px}
+.perc svg{display:block;width:100%;height:auto}
+.perc svg text{fill:var(--text-secondary);font:12px var(--body)}
+.perc .tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--rule);border-radius:8px;padding:6px 9px;font-size:.82rem;line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.25);display:none;white-space:nowrap}
+.perc .tip strong{font-family:var(--mono)}
+.perc table{border-collapse:collapse;font-size:.88rem;margin:10px 0;font-variant-numeric:tabular-nums}
+.perc th,.perc td{text-align:left;padding:6px 14px 6px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.perc th{color:var(--text-secondary);font-weight:600}
+.perc tbody th{color:inherit;font-weight:inherit}
+.perc .tag{font:500 .72rem var(--mono);border:1px solid var(--rule);border-radius:6px;padding:1px 6px;color:var(--text-secondary);white-space:nowrap}
+.perc .badge{background:var(--badge);border-radius:14px;padding:16px 20px;margin:16px 0;max-width:none}
+.perc .badge b{display:block;margin-bottom:4px}
+.perc .fine{font-size:.84rem;color:var(--text-secondary)}
+.perc .fine code{font-family:var(--mono);font-size:.9em}
+.perc .steps{max-width:72ch;margin:6px 0 12px;padding-left:1.3em}
+.perc .steps li{margin:6px 0}
+.perc details{margin-top:8px}
+.perc summary{cursor:pointer;color:var(--text-secondary);min-height:32px}
+.perc #results-table,.perc #ladder-table,.perc #curve-table{overflow-x:auto}
+.perc #results-table td:nth-child(n+2),.perc #ladder-table td:nth-child(n+3),.perc #curve-table td,.perc #curve-table tbody th{white-space:nowrap}
+.perc #results-table tbody th{min-width:11em}
+@media (max-width:600px){
+  .perc #results-table table,.perc #results-table tbody,.perc #results-table tr,.perc #results-table tbody th,.perc #results-table td{display:block}
+  .perc #results-table thead{display:none}
+  .perc #results-table tr{padding:10px 0;border-bottom:1px solid var(--rule)}
+  .perc #results-table tbody th,.perc #results-table td,.perc #results-table td:nth-child(n+2){border:0;padding:2px 0;white-space:normal;min-width:0}
+  .perc #results-table tbody th{font-weight:600}
+  .perc #results-table td:nth-child(n+2)::before{content:attr(data-label) ": ";color:var(--text-secondary)}
+}

@@ -1,0 +1,35 @@
+{
+  "source": "https://github.com/anthony-firn/evolve-drive.git",
+  "commit": "aa4d17c2ccdbae14cf8eca90cdf9608e922c192f",
+  "modified": false,
+  "working_tree_sha256": "2e03438c665e3c8c6edb3e83e7abb43c636ec72335b12c88165edc8724ee27a2",
+  "wasm_sha256": "5a10a9a644de06a7164cc0955519eaed2eef33ece1437ff7511fbddddc6cbac1",
+  "script_wasm_sha256": "6dcfa3137d41f3e3618d18f57c4db8b41be2808ca04535e47960f0dd5303815f",
+  "files_sha256": {
+    "app.js": "0c8a5ce53534261d36725be2ef7276b2f2aff1fe2a2104fbb5c51575c27f6a6e",
+    "clipboard.js": "b5be6b602898eb8ef624ef35247194afbf631a3f8b40357121cec63c699c8d8e",
+    "contrast.js": "8821b0e5b42ef837d832ebf826c66bdbe301e2f73de3d691ab69d5679d2d65e2",
+    "devices.js": "ff42545ea2eccbe717e9a255b5a6955f0f984ec323ba83a60e7fbc4cf6d5e570",
+    "formula-editor.js": "483b4b5526b9fa22cb71f9c39b14be29800e35b2d6d7f63df2c867157e7a1d65",
+    "formula-help.json": "a3e455ba74bd27708269313900de98dc6f54d59abf9d49dc6b7339cdc6fa18a0",
+    "formula.css": "c805828d552f5ae0e1a03d623e6488cff6e16b55b860b3943ca957b4d72cc7bd",
+    "index.html": "f128be046f800e76daf972f064d26c42bc2da2ca1dfd284cb71bbb4d0dc27c3e",
+    "localstore.js": "132ce36f5a48a7ed8c6c12367715db852182cacbdbb55942a4e8d51490e537a0",
+    "menu.js": "3d0d99cb2175d232eaff341d350483e9b7aed16d0cba7135b4a19defac1fc48a",
+    "pkg/evolve_drive_wasm.js": "34a61ae6368a8b9daa9c5d07e1a176ee9679b29735f1401743aff5f2a63ecfe7",
+    "pkg/evolve_drive_wasm_bg.wasm": "5a10a9a644de06a7164cc0955519eaed2eef33ece1437ff7511fbddddc6cbac1",
+    "pkg/snippets/ironcalc_base-2500202885b2b58f/inline0.js": "638d33c970c627b0c2b44443f89593e34b06be18eb0ee493652f92c66d8d3fa0",
+    "script-pkg/evolve_drive_script.js": "4091d5944b22d7b0806f477bf9800c6a9f6bb06f97a68dcdfde34b4d941fb5ae",
+    "script-pkg/evolve_drive_script_bg.wasm": "6dcfa3137d41f3e3618d18f57c4db8b41be2808ca04535e47960f0dd5303815f",
+    "script-worker.js": "e7b0afde7ba43d315e847ec730b1489ef851f7336f79a7f3f8b03e729bce7228",
+    "scripts.js": "66c879102b64f26ca1d211f5e3be0967f3c1ee96b851701d61ecc311e8889b3f",
+    "sheet.js": "81206dc810bae03d0fc68fde7a004647151b94edb8673b4c9497548cab15b845",
+    "style.css": "42a3381e528a5405bd6494622a445337cefc367c77d6ef22cc5de36130513f96",
+    "theme.js": "6a371730c6648a56d708e39886ecaa2ec23252c3ff1009d1c7b3c0168e1fa653",
+    "THIRD-PARTY-LICENSES.txt": "1a51ebc6349b139ae2de330fa09b460af546672edf7cb96b41ffe67eea87558d"
+  },
+  "site_overlay": {
+    "tool": "tools/build_legal.py",
+    "purpose": "Privacy, use, reporting and security navigation"
+  }
+}

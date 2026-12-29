@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Splatweave: 3D world generation from a photo, on your own device - Anthony Firn</title>
+  <meta name="description" content="Splatweave's browser tools: a maker that generates a static 3D world model, as 3D Gaussians, from a photo of one object with open models on your own device, a CPU trainer that fits Gaussians to pictures, and a viewer. Nothing is uploaded.">
+  <link rel="canonical" href="https://www.evolvetech.dev/play/splatweave/">
+  <meta property="og:title" content="Splatweave: 3D world generation from a photo, on your own device - Anthony Firn">
+  <meta property="og:image" content="https://www.evolvetech.dev/assets/media/splatweave-viewer.webp">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#06080d">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6fa">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="/assets/v2/theme.js"></script>
+  <link rel="stylesheet" href="/assets/v2/style.css">
+  <link rel="stylesheet" href="/assets/v2/demo.css">
+  <link rel="stylesheet" href="viewer/viewer.css">
+  <link rel="stylesheet" href="/assets/v2/legal.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="demo-header"><div class="shell">
+    <a class="brand" href="/" aria-label="Anthony Firn, home"><span class="monogram" aria-hidden="true">AF</span><span><strong>Anthony Firn</strong><small>EvolveTech</small></span></a>
+    <nav class="nav" aria-label="Primary"><a href="/projects/">Work</a><a class="nav-cta" href="/projects/apex-native/">About the project</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></nav>
+  </div></header>
+  <main id="main" class="shell demo-main">
+    <p class="label">Splatweave, 3D from open models on your own device</p>
+    <h1>3D world generation on your own device<span>.</span></h1>
+    <p class="lede">Splatweave is the browser side of <a href="/projects/apex-native/">Apex Native</a>. Its tools run open models on the device you are using, or on your own computer from your phone. Nothing is hosted for you and nothing is uploaded: the models come from Hugging Face, after you have seen their size, licence and source.</p>
+
+    <div class="experiments sw-demos">
+      <a class="exp" href="make/"><span class="tag">ONNX Runtime Web, WebGPU or WebAssembly</span><h3>Maker</h3><p>Build a static 3D world model from a photo of one object: cut-out, rough shape, 32 views, a Gaussian fit and a .ply file. About 0.7 GB of open models, downloaded once. Coarse, and AI-generated.</p></a>
+      <a class="exp" href="trainer/"><span class="tag">WebAssembly, 175 kB</span><h3>Trainer</h3><p>Fit 3D Gaussians to pictures on your processor, with no graphics card, see what spoiled views do to the fit, and download the result.</p></a>
+      <a class="exp" href="viewer/"><span class="tag">WebGL2, 58 kB</span><h3>Viewer</h3><p>Open a 3D Gaussian file (.ply or .splat) and turn it. Nothing is uploaded. Six instant examples are built by code.</p></a>
+    </div>
+    <a class="sw-poster" href="viewer/"><img src="/assets/media/splatweave-viewer.webp" width="1224" height="814" loading="lazy" alt="The Splatweave viewer drawing one of its instant examples: a gray box robot with cyan eyes, built by code from boxes, tubes and spheres covered in Gaussians"></a>
+    <p class="sw-cap">The viewer drawing one of its instant examples, which are built by code, not by a model. It also opens the maker's and the trainer's files, or any file in the standard layout.</p>
+
+    <section class="sw-section" aria-labelledby="how">
+      <h2 id="how">How the maker works</h2>
+      <ol class="sw-steps">
+        <li><strong>A photo</strong>Of one object, chosen on this device. Where the browser can run it (WebGPU with half precision), a picture model can draw it from words instead.</li>
+        <li><strong>Cut-out</strong>BiRefNet lite separates the object from its background.</li>
+        <li><strong>Shape and views</strong>TripoSR guesses a rough 3D shape, and 32 views are drawn from it all round, each from a known camera.</li>
+        <li><strong>Gaussian fit</strong>4,000 Gaussians are fitted to the views on the processor, with one view in eight held out to score the fit.</li>
+        <li><strong>The result</strong>Turn it in the viewer, or download the .ply and a picture. Each says it is AI-generated: the pictures carry Content Credentials and a watermark, and the .ply says so in its header and in a signed .c2pa.json file. The maker can check those files, on your device.</li>
+      </ol>
+      <p>A phone can use its owner's computer instead of its own processor: the computer shows a code, the phone scans it, and the photo and the result go directly between the two, encrypted. The pairing comes from <a href="/projects/evolve-llm/">Evolve LLM</a>.</p>
+    </section>
+
+    <section class="sw-section" aria-labelledby="limits">
+      <h2 id="limits">Limits</h2>
+      <p>The maker builds a static world model: a persistent 3D object that stays the same from every side. It does not predict actions or physics, and nothing in it moves. It takes one photo for now; starting from a few photos is not built yet. It is coarse: the shape is guessed from one picture, so the sides the photo does not show are made up, and the views are drawn from that rough shape. The Apex Native method draws real views with a video model instead, which takes a strong graphics card and days; it is not in the browser yet.</p>
+    </section>
+  </main>
+  <footer class="demo-footer"><div class="shell"><a href="/">&larr; Anthony Firn, EvolveTech</a><span>The tools here run on your own device.</span></div></footer>
+<nav class="evolve-app-bar" aria-label="About this app"><a class="evolve-app-home" href="https://www.evolvetech.dev/">evolvetech.dev</a><span aria-hidden="true">/</span><strong>Apex Native</strong><a href="/projects/apex-native/">Write-up</a><a href="/legal/third-party/#apex-native">Licenses</a><a href="/projects/">All projects</a></nav>
+<nav class="evolve-legal-nav" aria-label="Legal and safety information"><a href="/privacy/">Privacy</a><a href="/terms/">Use &amp; support</a><a href="/report/">Report a problem</a><a href="/security/">Security limits</a></nav>
+</body>
+</html>

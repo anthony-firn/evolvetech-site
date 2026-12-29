@@ -1,0 +1,21 @@
+http://www.evolvetech.dev/* https://www.evolvetech.dev/:splat 301!
+http://evolvetech.dev/* https://www.evolvetech.dev/:splat 301!
+https://evolvetech.dev/* https://www.evolvetech.dev/:splat 301!
+# App hosts: generated from hosting.json by tools/app_hosts.py --write. Edit hosting.json, not these lines.
+# drive.evolvetech.dev (ready): /play/evolve-drive/ only; every other path goes to www.
+http://drive.evolvetech.dev/*  https://drive.evolvetech.dev/:splat  301!
+https://drive.evolvetech.dev/  /play/evolve-drive/  302!
+https://drive.evolvetech.dev/play/evolve-drive/*  /play/evolve-drive/:splat  200!
+https://drive.evolvetech.dev/move/evolve-drive/*  /move/evolve-drive/:splat  200!
+https://drive.evolvetech.dev/move/lib/*  /move/lib/:splat  200!
+https://drive.evolvetech.dev/assets/v2/legal.css  /assets/v2/legal.css  200!
+https://drive.evolvetech.dev/*  https://www.evolvetech.dev/:splat  301!
+# health.evolvetech.dev (ready): /play/evolve-health/ only; every other path goes to www.
+http://health.evolvetech.dev/*  https://health.evolvetech.dev/:splat  301!
+https://health.evolvetech.dev/  /play/evolve-health/  302!
+https://health.evolvetech.dev/play/evolve-health/*  /play/evolve-health/:splat  200!
+https://health.evolvetech.dev/move/evolve-health/*  /move/evolve-health/:splat  200!
+https://health.evolvetech.dev/move/lib/*  /move/lib/:splat  200!
+https://health.evolvetech.dev/assets/v2/legal.css  /assets/v2/legal.css  200!
+https://health.evolvetech.dev/*  https://www.evolvetech.dev/:splat  301!
+# End of app hosts.

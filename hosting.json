@@ -1,0 +1,21 @@
+{
+  "hostname": "www.evolvetech.dev",
+  "dns_zone": 938795,
+  "dns_name": "www",
+  "bunny_pull_zone": 6845704,
+  "bunny_storage_zone": 2007936,
+  "bunny_storage_region": "la",
+  "bunny_target": "evolvetech-dev.b-cdn.net",
+  "netlify_site": "47757318-5e8d-493d-9d35-8a5caf132c64",
+  "netlify_target": "evolvetech-dev.netlify.app",
+  "certificate_bucket": "evolvetech-dev-certificates-103156383756",
+  "certificate_role": "arn:aws:iam::103156383756:role/evolvetech-dev-github",
+  "route53_zone": "Z0149185AV75JWIJUZCX",
+  "monitor_function": "evolvetech-monitor",
+  "recovery_seconds": 600,
+  "app_hosts": [
+    {"host": "drive.evolvetech.dev", "app": "evolve-drive", "kind": "static", "path": "/play/evolve-drive/", "stage": "ready"},
+    {"host": "health.evolvetech.dev", "app": "evolve-health", "kind": "static", "path": "/play/evolve-health/", "direct": ["share/"], "stage": "ready"},
+    {"host": "mail.evolvetech.dev", "app": "mail", "kind": "function", "path": "/mail/", "stage": "off"}
+  ]
+}

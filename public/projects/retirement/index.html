@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retirement Research - Anthony Firn</title>
+  <meta name="description" content="A personal inflation index built from your own budget, and a rent-or-buy planner for the US, every state and 410 metro areas, both on open government data.">
+  <link rel="canonical" href="https://www.evolvetech.dev/projects/retirement/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Retirement Research - Anthony Firn">
+  <meta property="og:description" content="A personal inflation index built from your own budget, and a rent-or-buy planner for the US, every state and 410 metro areas, both on open government data.">
+  <meta property="og:url" content="https://www.evolvetech.dev/projects/retirement/">
+  <meta property="og:image" content="https://www.evolvetech.dev/assets/media/og.png">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#06080d">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6fa">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="/assets/v2/theme.js"></script>
+  <link rel="stylesheet" href="/assets/v2/style.css">
+  <script type="module" src="/assets/v2/main.js"></script>
+<link rel="stylesheet" href="/assets/v2/legal.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell">
+      <a class="brand" href="/" aria-label="Anthony Firn, home"><span class="monogram" aria-hidden="true">AF</span><span><strong>Anthony Firn</strong><small>Lead Engineer</small></span></a>
+      <nav class="nav site-nav" aria-label="Main"><a href="/projects/" aria-current="true">Work</a><a href="/resume/">Resume</a><a class="nav-cta" href="/#contact">Contact</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></nav>
+    </div>
+  </header>
+  <main id="main" class="shell">
+    <section class="page-hero">
+      <a class="crumb" href="/projects/">← All work</a>
+      <p class="label">Investing, Python, JavaScript, Open source</p>
+      <h1>Retirement Research</h1>
+      <p class="lede">How fast are your own prices rising, and would buying a home have beaten renting where you live? Two browser tools that answer from open government data.</p>
+      <div class="btn-row"><a class="btn primary" href="/play/retirement/frontier/">Open the inflation lab <span class="arrow" aria-hidden="true">→</span></a><a class="btn" href="https://github.com/anthony-firn/retirement-research">Source on GitHub ↗</a></div>
+    </section>
+    
+    <div class="prose">
+      <aside class="callout"><h2>Research, not advice.</h2><p>Past prices, rents and home values do not predict your own future costs. Use the tools to understand trade-offs, then check a plan with a fee-only fiduciary.</p></aside>
+      <section><h2>What I built</h2><ul><li>A personal inflation index: each budget line follows its own BLS price index, a fixed-rate mortgage stays flat until it is paid off, and California's Proposition 13 caps property tax. The inflation lab on this site (/play/retirement/frontier/) recomputes it in the browser from the visitor's own budget.</li><li>A rent-or-buy planner (/play/retirement/rent-vs-buy/) covering the US, every state and 410 metro areas. It runs today's prices and mortgage rate through each place's own history of home prices (FHFA) and rents (BLS), with past mortgage rates estimated from the 10-year Treasury yield (Federal Reserve H.15), against a renter who invests the difference in T-bills, 10-year Treasuries or a steady return of their choosing. Refinancing, PMI and California's assessment cap are modeled, and the browser math is tested against the Python reference.</li></ul></section>
+      <section><h2>Withdrawn results</h2><p>The strategy results, the income explorer and the inflation lab's portfolio charts were withdrawn in December 2026 while they are rebuilt on open data.</p></section>
+      <section><h2>Results worth noting</h2><p>Whose inflation you measure matters. The average 65+ household's spending rose slightly faster than CPI-U since 1988 (+0.16 points a year), while a homeowner with a fixed-rate mortgage and Proposition 13 saw about 0.9 points a year less than CPI-U over the last decade. Renting against buying turns on what the renter does with the savings: buying a typical US home at about 6.7% (late 2026, estimated from the 10-year Treasury yield) came out ahead in about a third of historical 10-year windows against a renter holding 10-year Treasuries, but in most windows of 10 years or more against one who kept the money in T-bills.</p></section>
+      <section class="related"><h2>Related</h2><ul><li><a href="/play/offer-compare/">Offer comparator</a>: Compare job offers after tax, at today's prices, with equity discounted for risk.</li></ul></section>
+      <p class="built-note">Built with AI coding agents, which wrote most of the code and tests. <a href="/#how-i-build">How I work</a></p>
+      <dl class="facts"><div><dt>Status</dt><dd>Research release</dd></div><div><dt>License</dt><dd>Apache 2.0</dd></div><div><dt>Built with</dt><dd>Python, JavaScript</dd></div></dl>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="shell"><span>© 2026 Anthony Firn</span><nav aria-label="Footer"><a href="/projects/">Work</a><a href="/experiments/">Experiments</a><a href="/resume/">Resume</a><a href="/#how-i-build">How I build</a><a href="https://github.com/anthony-firn">GitHub</a><a href="https://github.com/anthony-firn/evolvetech-site">Site source</a><a href="/status/">Status</a><a href="/assets/fonts/LICENSES.txt">Font licenses</a></nav></div></footer>
+<nav class="evolve-legal-nav" aria-label="Site privacy"><a href="/site-privacy/">Privacy</a></nav>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "assets/media/splatweave-viewer.webp": {
+    "sha256": "b107ee3962243bcc76d885bb2d5a7a0177da797947a1dae7af59beb601d39e05",
+    "size": [
+      1224,
+      814
+    ],
+    "source": "Screenshot of the Splatweave viewer drawing its robot example, which is built by code (viewer/web/procedural.js); made by viewer/test_browser.py --media"
+  }
+}

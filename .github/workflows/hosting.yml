@@ -1,0 +1,205 @@
+name: Deploy and monitor hosting
+on:
+  push:
+    branches: [main]
+    paths: ['public/**', 'tools/**', 'netlify/**', 'netlify.toml', 'hosting.json']
+  schedule:
+    - cron: '2 * * * *'
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+    inputs:
+      task:
+        type: choice
+        options: [deploy, monitor, certificates]
+        default: monitor
+      force_renewal:
+        description: With "certificates", renew even if not due (tests DNS-01 end to end; Let's Encrypt allows 5 a week)
+        type: boolean
+        default: false
+      large_prune_count:
+        description: With "deploy" and BUNNY_PRUNE=on, let the Bunny prune remove more than 25 files if it finds exactly this many (the count a dry run printed)
+        type: string
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: production-hosting
+  cancel-in-progress: false
+jobs:
+  # A deploy is five jobs so that each provider credential is only in a job that needs it: the tests run with none,
+  # the Netlify CLI's npm tree sees only the Netlify token, the Bunny upload and prune only the Bunny key, and only the
+  # monitor update can ask GitHub for an AWS OIDC token. Each job starts only after the ones it needs passed.
+  verify:
+    # A manual run from another branch must not deploy that branch to production.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.task == 'deploy')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: node --test netlify/lib/evolve-inbox/test/*.test.mjs
+      - run: node --test tools/test_fairground_edge.mjs
+      - run: node --test tools/test_function_headers.mjs
+      - run: node --test tools/test_mail.mjs
+      - run: node --test demos/probate/tests/*.test.mjs
+      - run: python3 tools/test_monitor.py
+      - run: python3 tools/test_delivery.py
+      - run: python3 tools/test_bunny_prune.py
+      - run: python3 tools/test_base_rules_first.py
+      - run: python3 tools/test_netlify_deploy.py
+      - run: python3 tools/test_workflows.py
+      - run: python3 tools/test_jobs_csp.py
+      - run: python3 tools/test_hosting_csp.py
+      - run: python3 tools/test_llm_csp.py
+      - run: python3 tools/test_developer_kits.py
+      - run: python3 tools/test_case_law_csp.py
+      - run: python3 tools/test_health_csp.py
+      - run: python3 tools/test_drive_csp.py
+      - run: python3 tools/test_app_hosts.py
+      - run: node --test tools/test_app_hosts.mjs tools/test_move.mjs
+      - run: python3 tools/test_take_home_csp.py
+      - run: python3 tools/test_header_parity.py
+      - run: node --test netlify/lib/open-case-law/search.test.mjs tools/test_case_law_engine.mjs
+      - run: node --test tools/test_wallet_setup.mjs
+      - run: python3 tools/test_legal.py
+  netlify:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      # The functions' dependencies, which the CLI bundles, then the CLI itself. Both trees are locked with hashes and
+      # installed without running package install scripts; neither step has a credential.
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
+        working-directory: tools/netlify-cli
+      - run: python3 tools/deploy.py --only netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+  bunny:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: python3 tools/deploy.py --only bunny
+        env:
+          BUNNY_API_KEY: ${{ secrets.BUNNY_API_KEY }}
+  check:
+    needs: [netlify, bunny]
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: python3 tools/check_delivery.py --live
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: arn:aws:iam::103156383756:role/evolvetech-dev-github
+          aws-region: us-east-1
+      - run: python3 tools/deploy_monitor.py
+      # After the monitor update, so header drift cannot hold it back; it still fails the run and skips the prune.
+      - run: python3 tools/check_delivery.py --headers
+  prune:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Bunny only receives uploads, so remove files that are gone from public/ once the copies above passed their
+      # checks. Unset or "on" (exactly), it removes them after saving them to bunny-prune/; the repository variable
+      # BUNNY_PRUNE set to "dry-run" only lists them, and any other value fails here. tools/release.py runs this same
+      # line, so this default is the one place both deploy paths take it from.
+      - run: python3 tools/deploy.py --prune-bunny "${BUNNY_PRUNE:-on}" ${LARGE_PRUNE_COUNT:+--allow-large-prune "$LARGE_PRUNE_COUNT"}
+        env:
+          BUNNY_API_KEY: ${{ secrets.BUNNY_API_KEY }}
+          BUNNY_PRUNE: ${{ vars.BUNNY_PRUNE }}
+          LARGE_PRUNE_COUNT: ${{ inputs.large_prune_count }}
+      # Only a real prune writes bunny-prune/; keep it even if the prune failed partway.
+      - if: ${{ always() && hashFiles('bunny-prune/removed.txt') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bunny-prune-removed
+          path: bunny-prune/
+          retention-days: 90
+          include-hidden-files: true
+      - if: hashFiles('bunny-prune/removed.txt') != ''
+        run: python3 tools/check_delivery.py --live --headers
+  monitor:
+    # Like the deploy, a manual run must come from main: these jobs run the checked-out tools with production keys.
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.event.schedule == '2 * * * *') || inputs.task == 'monitor')
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Bunny is updated before Route 53, so an AWS sign-in failure must not stop the monitor from running.
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        continue-on-error: true
+        with:
+          role-to-assume: arn:aws:iam::103156383756:role/evolvetech-dev-github
+          aws-region: us-east-1
+      - run: python3 tools/monitor.py --apply
+        env:
+          BUNNY_API_KEY: ${{ secrets.BUNNY_API_KEY }}
+  certificates:
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.event.schedule == '17 9 * * *') || inputs.task == 'certificates')
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: arn:aws:iam::103156383756:role/evolvetech-dev-github
+          aws-region: us-east-1
+      # Lego gets every credential of this job, so its archive must match a pinned SHA-256, not a checksum list
+      # downloaded from the same release. The pin is the v5.5.2 entry of
+      # https://github.com/go-acme/lego/releases/download/v5.5.2/lego_5.5.2_checksums.txt, which matched the
+      # archive's own hash and GitHub's asset digest (2026-12-22). A new version needs a new pin here and in
+      # LEGO_SHA256 in tools/release.py.
+      - name: Install ACME client
+        run: |
+          curl -fsSL https://github.com/go-acme/lego/releases/download/v5.5.2/lego_v5.5.2_linux_amd64.tar.gz -o /tmp/lego.tar.gz
+          cd /tmp
+          echo "2a35505089e7772c92e1e9ac144df91151ef2eca8568630db0ff91fca06d9bef  lego.tar.gz" | sha256sum -c -
+          tar -xzf lego.tar.gz lego
+      - run: python3 tools/renew_certificates.py
+        env:
+          BUNNY_API_KEY: ${{ secrets.BUNNY_API_KEY }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          ACME_EMAIL: ${{ secrets.ACME_EMAIL }}
+          LEGO_BINARY: /tmp/lego
+          # Bunny took over five minutes to serve changed challenge records in November 2026; Lego's default is 60 s.
+          EXEC_PROPAGATION_TIMEOUT: '1200'
+          EXEC_POLLING_INTERVAL: '15'
+          LEGO_RENEW_FORCE: ${{ inputs.force_renewal && 'true' || 'false' }}
+          # A forced renewal is a new order, not an ARI replacement: Let's Encrypt rejects "replaces" from any account
+          # other than the one that issued the current certificate, as happened after the November 2026 bootstrap.
+          LEGO_ARI_DISABLE: ${{ inputs.force_renewal && 'true' || 'false' }}

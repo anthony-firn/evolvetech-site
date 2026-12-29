@@ -1,0 +1,48 @@
+# Started by evolvetech-certificates.service when it fails (its OnFailure=): records the failure in the state
+# folder's certificates.jsonl if release.py made no record of that run (the fetch of main failed, or the service was
+# killed or timed out), so release.py status shows it; then a desktop notification. Install it with the other two.
+[Unit]
+Description=Report a failed evolvetech.dev certificate renewal
+
+[Service]
+Type=oneshot
+# systemd gives it MONITOR_INVOCATION_ID, MONITOR_SERVICE_RESULT, MONITOR_EXIT_CODE and MONITOR_EXIT_STATUS.
+Environment=RECORDS=%S/evolvetech-release/certificates.jsonl
+StateDirectory=evolvetech-release
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -I -c "import json, os; from datetime import datetime, timezone; \
+    e = os.environ; i = e.get('MONITOR_INVOCATION_ID') or 'unknown'; \
+    seen = os.path.isfile(e['RECORDS']) and i in open(e['RECORDS']).read(); \
+    run = {'schema': 1, 'at': datetime.now(timezone.utc).strftime('%%Y-%%m-%%dT%%H:%%M:%%SZ'), 'invocation': i, \
+           'result': 'stopped: service result ' + e.get('MONITOR_SERVICE_RESULT', '?') + ' (' \
+                     + e.get('MONITOR_EXIT_CODE', '?') + ' ' + e.get('MONITOR_EXIT_STATUS', '?') \
+                     + ') before release.py recorded the run; see journalctl --user _SYSTEMD_INVOCATION_ID=' + i, \
+           'renewed': None, 'expiry': {}, 'steps': []}; \
+    seen or print(json.dumps(run), file=open(os.open(e['RECORDS'], os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o600), 'a'))"
+ExecStart=-/usr/bin/notify-send --app-name=evolvetech --urgency=critical "evolvetech.dev: certificate renewal failed" "python3 -I tools/release.py status says why; journalctl --user -u evolvetech-certificates has the log."
+# No sandbox runs inside this one, so it takes the hardening bubblewrap cannot.
+PrivateUsers=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0077

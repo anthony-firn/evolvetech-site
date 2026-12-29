@@ -1,0 +1,29 @@
+{
+  "source": "https://github.com/anthony-firn/evolve-inbox",
+  "commit": "7a2c504204eabff3084613ee2c21e1a3340e3bf0",
+  "files_sha256": {
+    "src/inbox.mjs": "c68726528f9f5330a9431c1fdcd2d34da48e60fbc03492fd8370901886c47959",
+    "src/incoming.mjs": "0daa261de08277931aa8ff0256fcf01411b4e644717e2c19aca443c26dfe6949",
+    "src/mail-store.mjs": "60659210e2db33f9b2b487034dce67a8f850230004309675a9eab2d6d8c58aeb",
+    "src/oidc.mjs": "cf0a267b512f611b2f2699015601854ded2dfa9708e7f51d9d6c1287a96e4b33",
+    "src/outgoing.mjs": "ca4e204bb7e3000d816b83f96064456c5fa12b43773d66ab125a662998a8267c",
+    "src/security.mjs": "d7fc5ad391938fddb0361ea11c3a970bcee7a4c905c46a2f6e46a84f4b4389c8",
+    "test/inbox.test.mjs": "38f4729dce66939551d07b85ae281b54817a7bc218be141cf366812d7fca10e4",
+    "test/security.test.mjs": "9c93fa025e3563cc2391b010d1436ad4dfe28f49cf2909b394b9f81055eb53f1",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE": "cca9bd46cce61941216007de3dba27228578b9371338abb46776015dc486d83c"
+  },
+  "site_overlay": {
+    "purpose": "Link the live inbox login to the site privacy notice",
+    "files": [
+      "src/inbox.mjs"
+    ],
+    "edits": [
+      {
+        "file": "src/inbox.mjs",
+        "after": "className: 'muted notice', role: 'status', ariaLive: 'polite' }));",
+        "insert": "  form.append(el('a', { href: '/privacy/', textContent: 'Privacy and contact information' }));"
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "source": "https://github.com/anthony-firn/evolve-jobs.git",
+  "commit": "baaa5a19c1e129b6801331397b3c46d8e903bb10",
+  "site_overlay": {
+    "tool": "tools/build_legal.py",
+    "purpose": "Privacy, use, reporting and security navigation"
+  }
+}

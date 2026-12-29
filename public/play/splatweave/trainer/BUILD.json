@@ -1,0 +1,12 @@
+{
+  "source": "splatweave/trainer",
+  "commit": "none",
+  "modified": true,
+  "wasm_sha256": "bea3f36ac2a7d96c80d79a8ed055444b9f1ef16be7e97c6421d0040053def0f8",
+  "rustc": "rustc 1.91.1 (ed61e7d7e 2025-11-07)",
+  "built_by": "trainer/build.sh",
+  "site_overlay": {
+    "tool": "tools/build_legal.py",
+    "purpose": "Privacy, use, reporting and security navigation"
+  }
+}
