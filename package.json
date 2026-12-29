@@ -4,7 +4,7 @@
   "description": "Netlify functions for evolvetech.dev (the site itself is static files in public/).",
   "type": "module",
   "dependencies": {
-    "@netlify/blobs": "^11.1.6",
+    "@netlify/blobs": "^11.1.15",
     "oauth4webapi": "3.8.9"
   }
 }
