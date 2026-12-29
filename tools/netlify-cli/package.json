@@ -2,6 +2,6 @@
   "private": true,
   "description": "The Netlify CLI that tools/deploy.py runs, pinned with its whole dependency tree in package-lock.json. Install with npm ci --ignore-scripts in this folder.",
   "dependencies": {
-    "netlify-cli": "27.14.1"
+    "netlify-cli": "27.33.0"
   }
 }
