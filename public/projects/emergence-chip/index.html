@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>From transistor to CPU: a chip flow in Rust - Anthony Firn</title>
+  <title>A chip flow in Rust, from transistor to CPU - Anthony Firn</title>
   <meta name="description" content="A small chip-design flow in Rust, each stage checked against the one below, then checked against Yosys, Icarus Verilog and OpenSTA. OpenSTA caught a clock estimate in my own timing engine that was 12% too optimistic.">
   <link rel="canonical" href="https://www.evolvetech.dev/projects/emergence-chip/">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="From transistor to CPU: a chip flow in Rust - Anthony Firn">
+  <meta property="og:title" content="A chip flow in Rust, from transistor to CPU - Anthony Firn">
   <meta property="og:description" content="A small chip-design flow in Rust, each stage checked against the one below, then checked against Yosys, Icarus Verilog and OpenSTA. OpenSTA caught a clock estimate in my own timing engine that was 12% too optimistic.">
   <meta property="og:url" content="https://www.evolvetech.dev/projects/emergence-chip/">
   <meta property="og:image" content="https://www.evolvetech.dev/assets/media/emergence-cad-silicon.webp">
@@ -33,7 +33,7 @@
     <section class="page-hero">
       <a class="crumb" href="/projects/">← All work</a>
       <p class="label">Chip design, Rust, Verilog, static timing</p>
-      <h1>From transistor to CPU: a chip flow in Rust</h1>
+      <h1>A chip flow in Rust, from transistor to CPU</h1>
       <p class="lede">I built a small chip-design flow where every stage is checked against the one below it. Transistor-level cells feed timing tables, a Verilog subset is synthesized onto those cells and checked against the original, and an 8-bit CPU runs a Fibonacci program through all of it. Then I checked it against tools I didn't write. Yosys proved the CPU's netlist equal to its source. OpenSTA caught a clock estimate in my own timing engine that was 12% too optimistic. A differential fuzzer, using Icarus Verilog and Yosys as references, found bugs in my Verilog reader that my own check couldn't see. A loadable version of the CPU also went through an open-source layout flow to a clean GF180 layout. The flow's own tools model one 150 nm technology with no layout, and this page says where that matters.</p>
       <div class="btn-row"><a class="btn primary" href="#open-source-check">See what the outside tools found <span class="arrow" aria-hidden="true">→</span></a><a class="btn" href="https://github.com/anthony-firn/emergence/blob/main/analysis/chip.md">Write-up in the repo</a></div>
     </section>

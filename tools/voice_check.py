@@ -21,8 +21,8 @@ import statistics
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_PAGES = ["public/index.html", "public/resume/index.html", "public/projects/campaign-data/index.html",
-                 "public/projects/site-delivery/index.html"]
+DEFAULT_PAGES = ["public/index.html", "public/resume/index.html", "public/projects/index.html",
+                 "public/projects/campaign-data/index.html", "public/projects/site-delivery/index.html"]
 
 # Words and phrases that show up far more often in model output than in people's own writing.
 STOCK = r"""
@@ -54,6 +54,9 @@ HEDGE_RE = re.compile(r"\b(?:verif(?:y|ied|ies|ication)|unverified|observ(?:ed|a
                       r"separates what|current scope|which (?:paths|were|was) (?:exercised|not))\b", re.I)
 TRIPLET_RE = re.compile(r"\b[\w’'/-]+(?: [\w’'/-]+){0,4}, [\w’'/-]+(?: [\w’'/-]+){0,4},? (?:and|or) [\w’'/-]+", re.I)
 EM_DASH_RE = re.compile(r"\S ?— ?\S")
+# Colons and semicolons in prose: split the sentence, or use "and", "so" or a comma. URLs, times and ratios are fine.
+COLON_RE = re.compile(r"[:;]")
+COLON_OK_RE = re.compile(r"https?://\S+|\b\d+:\d+(?::\d+)?\b")
 WORD_RE = re.compile(r"[A-Za-z][A-Za-z’'-]*")
 
 
@@ -106,6 +109,7 @@ def check(path):
         for m in STOCK_RE.finditer(block): flags.append(("stock-phrase", m.group(0), block))
         for name, rx in SHAPES.items():
             for m in rx.finditer(block): flags.append((name, m.group(0)[:60], block))
+        if COLON_RE.search(COLON_OK_RE.sub("", block)): notes.append(("colon/semicolon", ":/;", block))
         if EM_DASH_RE.search(block) and len(WORD_RE.findall(block)) > 8:
             notes.append(("em-dash", "—", block))
         for sent in sentences(block):

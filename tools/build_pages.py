@@ -16,7 +16,7 @@ PROJECTS = {p["id"]: p for p in json.loads((ROOT / "projects.json").read_text())
 def related(slug):
     """A Related section from public/projects.json: each related project's write-up (or app) and its summary."""
     items = [PROJECTS[r] for r in PROJECTS.get(slug, {}).get("related", ())]
-    links = "".join(f'<li><a href="{p.get("writeup") or p["demo"]}">{html.escape(p["name"])}</a>: {html.escape(p["summary"], quote=False)}</li>'
+    links = "".join(f'<li><a href="{p.get("writeup") or p["demo"]}">{html.escape(p["name"])}</a>. {html.escape(p["summary"], quote=False)}</li>'
                     for p in items if p.get("writeup") or p.get("demo"))
     return f'      <section class="related"><h2>Related</h2><ul>{links}</ul></section>' if links else ""
 

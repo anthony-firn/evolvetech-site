@@ -27,7 +27,7 @@
     <header class="cv-head">
       <div>
         <h1>Anthony Firn</h1>
-        <p class="cv-title">Lead Engineer: platform, data integrations and developer tools</p>
+        <p class="cv-title">Lead Engineer for platforms, data integrations and developer tools</p>
         <a class="btn primary cv-pdf" href="/resume/anthony-firn-resume.pdf">Download PDF</a>
       </div>
       <ul class="cv-contact">
@@ -42,7 +42,7 @@
 
     <section class="cv-section">
       <h2>Summary</h2>
-      <p>Lead engineer at a podcast advertising company, where I lead development of the campaign platform, from the customer web app to its data pipelines on Google Cloud. Python, TypeScript, SQL and Terraform at work; Rust and WebGPU in <span class="nowrap">open source</span>. I build with AI coding agents and own the spec, the review and running it in production.</p>
+      <p>Lead engineer at a podcast advertising company, where I lead development of the campaign platform, from the customer web app to its data pipelines on Google Cloud. Python, TypeScript, SQL and Terraform at work, and Rust and WebGPU in <span class="nowrap">open source</span>. I build with AI coding agents and ship through tested, gated releases.</p>
     </section>
 
     <section class="cv-section">
@@ -50,10 +50,10 @@
       <article class="cv-job">
         <div class="cv-job-head"><h3>Lead Engineer, True Native Media</h3> <span>Oct 2022 - Present</span></div>
         <ul>
-          <li>Lead developer of AdVero, the web app podcast shows, advertisers and staff use to run campaigns and approve ad reads; now mentoring a second engineer.</li>
-          <li>Built the campaign-planning data platform: daily Cloud Run jobs measure downloads and ad positions for about 200 podcasts from Megaphone, ART19 and Spotify data, and the platform runs quoting and sync with an audit trail for production data changes.</li>
-          <li>Mirror the company's Airtable base (tens of thousands of records) into Firestore on a schedule, with schema-drift detection and BigQuery write-back; Google Cloud managed in Terraform.</li>
-          <li>Set up the engineering intake desk the company uses for every request and bug report, plus a support desk and per-user AI agent workspaces with approval controls.</li>
+          <li>Lead developer of AdVero, the web app podcast shows, advertisers and staff use to run campaigns and approve ad reads. Only engineer for most of 2026, until a second joined in November.</li>
+          <li>Shipped 160 production releases from September to December 2026, none rolled back. Set up the intake desk where staff file requests and bugs. Issues reported by users were closed in a median of under five hours.</li>
+          <li>Built the campaign-planning data platform. Daily Cloud Run jobs measure downloads and ad positions for about 200 podcasts from Megaphone, ART19 and Spotify data, and the platform runs quoting and sync with an audit trail for production data changes.</li>
+          <li>Mirror the company's Airtable base (tens of thousands of records) into Firestore and BigQuery with schema-drift detection. Portal edits are written back to Airtable through an outbox. Google Cloud managed in Terraform.</li>
         </ul>
       </article>
       <article class="cv-job">
@@ -72,23 +72,23 @@
       <h2>Selected projects <span class="cv-note">open source, built with AI coding agents, live at evolvetech.dev</span></h2>
       <article class="cv-job">
         <div class="cv-job-head"><h3>Evolve Inbox</h3> <span>JavaScript (Node.js), Netlify Functions, PostgreSQL</span></div>
-        <ul><li>Custom-domain inbox: typed client (TypeScript declarations), CLI, optional PostgreSQL backend with concurrency tests.</li></ul>
+        <ul><li>Custom-domain inbox. Typed client (TypeScript declarations), CLI, optional PostgreSQL backend with concurrency tests.</li></ul>
       </article>
       <article class="cv-job">
         <div class="cv-job-head"><h3>evolvetech.dev hosting</h3> <span>GitHub Actions, AWS Lambda, Netlify, Bunny</span></div>
-        <ul><li>Two CDNs, two DNS providers; a Lambda monitor checks both every minute and fails over on its own, tested in a live drill.</li></ul>
+        <ul><li>Two CDNs, two DNS providers. A Lambda monitor checks both every minute and fails over on its own, tested in a live drill.</li></ul>
       </article>
       <article class="cv-job">
         <div class="cv-job-head"><h3>Take-home check</h3> <span>JavaScript (Node.js), GitHub Actions</span></div>
-        <ul><li>Scans a take-home repo for the tricks of fake-recruiter malware campaigns (Contagious Interview) before you run it, in the browser or with a dependency-free CLI and GitHub Action. Nothing is uploaded; incomplete scans say so.</li></ul>
+        <ul><li>Scans a take-home repo for the tricks of fake-recruiter malware campaigns (Contagious Interview) before you run it, in the browser or with a dependency-free CLI and GitHub Action. Nothing is uploaded, and incomplete scans say so.</li></ul>
       </article>
       <article class="cv-job">
         <div class="cv-job-head"><h3>Evolve Drive</h3> <span>Rust, WebAssembly, Web Crypto</span></div>
-        <ul><li>Encrypted drive and spreadsheets synced between your own devices: a Rust core compiled to WebAssembly, a storage node you run that stores only ciphertext, device pairing by short code (SPAKE2), and spreadsheets that merge offline edits.</li></ul>
+        <ul><li>Encrypted drive and spreadsheets synced between your own devices, with a Rust core compiled to WebAssembly, a storage node you run that stores only ciphertext, device pairing by short code (SPAKE2) and spreadsheets that merge offline edits.</li></ul>
       </article>
       <article class="cv-job">
         <div class="cv-job-head"><h3>Evolve LLM</h3> <span>Rust, WebGPU, WebAssembly</span></div>
-        <ul><li>Language-model inference engine that runs on the GPU from a web page, including mixture-of-experts models larger than GPU memory by streaming experts from storage; output checked against Hugging Face transformers; embeddable SDK.</li></ul>
+        <ul><li>Language-model inference engine that runs on the GPU from a web page, including mixture-of-experts models larger than GPU memory by streaming experts from storage. Output checked against Hugging Face transformers. Embeddable SDK.</li></ul>
       </article>
     </section>
 
