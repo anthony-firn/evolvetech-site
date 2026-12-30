@@ -397,21 +397,14 @@ sets the same policy.
 Evolve Jobs is the client-first job-search project at `/play/evolve-jobs/`, with its own
 [public repository](https://github.com/anthony-firn/evolve-jobs) and `/projects/evolve-jobs/` overview.
 The static browser app performs role, qualification-keyword and annual-pay comparisons with a Rust/WASM
-engine, fetches public Lever employer listings directly and can exchange signed public listings over Nostr.
-It caches its own assets for offline use; live discovery and applications still need network access.
-
-The downloadable Chromium companion extension stores a private profile and resume locally and fills
-supported Lever forms for explicitly enabled employers, then stops for the person's review: nothing is sent
-until they click the form's own Submit button (automatic submit is a separate setting, off by default). It
-refreshes jobs from the employer, caps attempts, keeps duplicate protection and stops on unknown questions,
-consent controls and CAPTCHA. An optional Node worker works the same way. Neither requires an EvolveTech application backend. Qualification keywords do not
-establish eligibility; the project is an early prototype tested on intercepted form fixtures, with no real
-applications submitted during development. Its support link goes to `/support/`, shared by every project.
+engine, fetches public Greenhouse, Ashby and Lever listings directly, checks whether a posting is still listed, and
+can exchange signed public listings over Nostr. It caches its own assets for offline use; live discovery still needs
+network access.
 
 Rebuild with `python3 tools/build_demos.py evolve-jobs --local-source /path/to/evolve-jobs`.
 This requires Rust with `wasm32-unknown-unknown`, Node.js 22.13+, Python 3 and Playwright Chromium.
-The generated `BUILD.json` pins the source commit. Keep resumes, local profiles and application histories out of
-this website repository; only the public site build and extension ZIP belong here.
+The generated `BUILD.json` pins the source commit. Keep resumes and local profiles out of
+this website repository; only the public site build belongs here.
 
 `public/_headers` adds an app-specific CSP permitting the WASM engine, direct connections to
 `https://api.lever.co` and user-selected `wss:` relays. `tools/deploy.py` applies the same policy to a scoped Bunny edge rule before uploading files. It derives
@@ -424,7 +417,7 @@ Evolve Inbox is the standalone open-source version of this site's mail function.
 
 The live handler is pinned under `netlify/lib/evolve-inbox/`, including its upstream commit, file hashes, license and backend tests. Update it from a committed checkout with `python3 tools/sync_inbox.py --source /path/to/evolve-inbox`, then run `npm ci`, `node --test netlify/lib/evolve-inbox/test/inbox.test.mjs` and `node --test tools/test_mail.mjs`. Upstream fixes applied by hand on top of the pinned commit are listed under `ported` in `SOURCE.json`. The sync command copies only an explicit allowlist of committed code, tests and license files. The function keeps the existing `mail` store and credentials, with EvolveTech branding and domain defaults. Production deployment and public-site checks run the backend tests before publishing.
 
-Add a case study to `PAGES` in `tools/build_pages.py` and run it, then update `public/sitemap.xml`. Then run `python3 tools/build_legal.py`, which adds each page's footer: portfolio pages (home, resume, `/projects/`, `/developers/`, `/play/take-home-check/`) link only to the short `/site-privacy/` note, and everything else, Fairground included, links the full privacy, use, reporting and security notices. Rerun it after any page build or demo sync; `tools/test_legal.py` checks both kinds. It also puts an app bar (project name, write-up, source, licenses when the app serves license files, all projects) above the legal links of every `/play/` app, from `public/projects.json`; add a new app there. The homepage features three projects (their order is pinned by `tools/test_developer_kits.py`) and lists a few more under More work; replace an entry rather than adding one, so the page stays focused. The Work page (`public/projects/index.html`) lists the same short set; every other project goes on `public/experiments/index.html`, and `build_pages.py` points the back link of each case study listed there to /experiments/. Case studies say they were built with AI coding agents, and the homepage's How I build section explains how.
+Add a case study to `PAGES` in `tools/build_pages.py` and run it, then update `public/sitemap.xml`. Then run `python3 tools/build_legal.py`, which adds each page's footer: portfolio pages (home, resume, `/projects/`, `/developers/`, `/play/take-home-check/`) link only to the short `/site-privacy/` note, and everything else, Fairground included, links the full privacy, use, reporting and security notices. Rerun it after any page build or demo sync; `tools/test_legal.py` checks both kinds. It also puts an app bar (project name, write-up, source, licenses when the app serves license files, all projects) above the legal links of every `/play/` app, from `public/projects.json`; add a new app there. The homepage features three projects (their order is pinned by `tools/test_developer_kits.py`) and lists a few more under More work; replace an entry rather than adding one, so the page stays focused. The Work page (`public/projects/index.html`) lists the same short set, then a More group; every other project goes on `public/experiments/index.html`, and `build_pages.py` points the back link of each case study listed there to /experiments/. Projects kept out of `public/sitemap.xml` stay reachable from the More list at the end of the Experiments page. The homepage's How I build section says once how the projects are built with AI coding agents; case studies do not repeat it.
 Give the project a truthful status and link to its own repository or live service when available.
 Do not add invented projects as placeholders. Keep personal data, market-data caches and signed application packages out of this website repo.
 

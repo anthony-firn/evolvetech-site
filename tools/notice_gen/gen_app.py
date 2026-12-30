@@ -159,10 +159,6 @@ elif app == 'evolve-jobs':
          f"names standard library sources under /rustc/{nl.RUSTC}/, the commit of Rust {nl.RUST}. So the only third-party "
          "code in it is the Rust standard library's."),
         *std,
-        ("evolve-jobs-extension.zip, the browser extension, contains this matcher.wasm and the extension's own scripts, "
-         "which bundle no npm packages, so this notice covers it too. The zip does not yet include a copy of this notice: "
-         "it is made by the app's full build (tools/build.mjs, which compiles matcher.wasm and bundles the scripts), so "
-         "adding the notice to it needs a rebuild."),
     ]
     data.d['notices']['evolve-jobs'] = {
         'paths': ['play/evolve-jobs/THIRD-PARTY-LICENSES.txt'], 'parts': parts,
@@ -170,8 +166,6 @@ elif app == 'evolve-jobs':
                    {'file': 'public/play/evolve-jobs/app.js', 'sha256': sha('public/play/evolve-jobs/app.js')},
                    {'file': 'public/play/evolve-jobs/matcher.wasm', 'sha256': sha('public/play/evolve-jobs/matcher.wasm')},
                    {'file': 'public/play/evolve-jobs/matcher.wasm', 'contains': f'/rustc/{nl.RUSTC}/'},
-                   {'file': 'public/play/evolve-jobs/evolve-jobs-extension.zip',
-                    'sha256': sha('public/play/evolve-jobs/evolve-jobs-extension.zip')},
                    *[{'file': 'public/play/evolve-jobs/app.js', 'contains': f'// node_modules/{n}/'} for n, _ in pkgs]]}
 elif app == 'evolve-llm':
     E, B, M = ('733c81746edb363924e09c7c5fbe7ffdf53e7197', 'c28b664c575432d9495b554937b790fc72f7c247',

@@ -4,5 +4,21 @@
   "site_overlay": {
     "tool": "tools/build_legal.py",
     "purpose": "Privacy, use, reporting and security navigation"
+  },
+  "site_edits": {
+    "why": "The site describes Evolve Jobs as job search and the posting check only, and keeps support links off project pages. These edits were made by hand after the build, so a rebuild from the commit above brings them back until the upstream repository changes.",
+    "removed": [
+      "index.html, the companion extension section with its download link, steps and setup link",
+      "evolve-jobs-extension.zip",
+      "THIRD-PARTY-LICENSES.txt, the paragraph about the extension zip",
+      "index.html, the Support development header link and support box, which linked to /support/"
+    ],
+    "reworded": [
+      "index.html, the meta description, which named an optional local application worker",
+      "index.html, the Nostr note, the status line and the Hacker News note, which referred to the application client, a worker and automatic applications"
+    ],
+    "known_leftovers": [
+      "index.html keeps the Export application plan button with the hidden attribute, because app.js binds to it, and app.js still has the message Exported the application plan. Removing them needs the upstream change and a rebuild."
+    ]
   }
 }

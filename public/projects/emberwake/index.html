@@ -30,7 +30,7 @@
   </header>
   <main id="main" class="shell">
     <section class="page-hero">
-      <a class="crumb" href="/projects/">← All work</a>
+      <a class="crumb" href="/experiments/">← Experiments</a>
       <p class="label">Games, Godot 4, Blender, WebAssembly</p>
       <h1>Emberwake</h1>
       <p class="lede">A 3D action roguelike. Descend through an endless crypt of seeded rooms, fight guardians, gather soulfire and choose blessings, in a browser tab.</p>
@@ -42,7 +42,6 @@
       <section><h2>What I built</h2><ul><li>Procedural rooms, lighting, combat particles and synthesized sound effects, all generated at runtime from a seed.</li><li>A third-person chase camera has mouse look and controls relative to the hero, and it pulls in when a wall would block the view.</li><li>Characters are animated in code. Each model's parts are grouped under joint pivots at spawn, then posed every frame for walk cycles, a streaming cloak, sword slashes, claw lunges and overhead slams. Enemy attacks wind up before they land, so they can be dodged.</li><li>Low-poly characters and props built by a Python script in Blender, so every asset is reproducible from source.</li><li>An agent bridge lets an AI model observe and play the game over TCP, which doubles as an automated test harness.</li><li>A web export step lives in this site's <a href="https://github.com/anthony-firn/evolvetech-site/blob/main/tools/build_demos.py">build script</a>, not in the game's repository. It builds single-threaded WebAssembly, with Godot's start-up script moved out of the page so it runs under a strict Content-Security-Policy. The repository itself targets the desktop.</li></ul></section>
       <section><h2>A bug the web build caught</h2><p>Testing the browser build showed the start button never responded. An empty overlay layer was invisible but still took every click, on desktop too. The smoke test called the start function directly, so it had missed it. One line fixed it. A second pass caught every character facing backwards. The models face glTF's +Z forward while the code assumed Godot's -Z. The video above is rendered frame by frame with Godot's movie writer, driving the hero through the same agent interface an AI model uses.</p></section>
       <section class="related"><h2>Related</h2><ul><li><a href="/projects/pulse-pop/">Pulse Pop</a>. A quick touch game built with Expo and React Native.</li></ul></section>
-      <p class="built-note">Built with AI coding agents, which wrote most of the code and tests. <a href="/#how-i-build">How I work</a></p>
       <dl class="facts"><div><dt>Status</dt><dd>Playable prototype</dd></div><div><dt>License</dt><dd>MIT</dd></div><div><dt>Built with</dt><dd>Godot 4, Blender, GDScript</dd></div></dl>
     </div>
   </main>

@@ -308,8 +308,3 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-
-evolve-jobs-extension.zip, the browser extension, contains this matcher.wasm and the extension's own
-scripts, which bundle no npm packages, so this notice covers it too. The zip does not yet include a
-copy of this notice: it is made by the app's full build (tools/build.mjs, which compiles
-matcher.wasm and bundles the scripts), so adding the notice to it needs a rebuild.

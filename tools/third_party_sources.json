@@ -7441,8 +7441,7 @@
     },
     {
      "text": "libc-0.2.175-LICENSE-MIT"
-    },
-    "evolve-jobs-extension.zip, the browser extension, contains this matcher.wasm and the extension's own scripts, which bundle no npm packages, so this notice covers it too. The zip does not yet include a copy of this notice: it is made by the app's full build (tools/build.mjs, which compiles matcher.wasm and bundles the scripts), so adding the notice to it needs a rebuild."
+    }
    ],
    "checks": [
     {
@@ -7460,10 +7459,6 @@
     {
      "file": "public/play/evolve-jobs/matcher.wasm",
      "contains": "/rustc/ed61e7d7e242494fb7057f2657300d9e77bb4fcb/"
-    },
-    {
-     "file": "public/play/evolve-jobs/evolve-jobs-extension.zip",
-     "sha256": "581a33c014ad692ba1abe881983a83fc86c138eec9b89b61f58221d9ffa34e69"
     },
     {
      "file": "public/play/evolve-jobs/app.js",

@@ -5,5 +5,12 @@
   "site_overlay": {
     "tool": "tools/build_legal.py",
     "purpose": "Privacy, use, reporting and security navigation"
+  },
+  "site_edits": {
+    "why": "Support and wallet links are kept off project pages. These edits were made by hand after the build, so a rebuild from the commit above brings them back until the upstream repository changes.",
+    "removed": [
+      "cad/index.html, the Support development header link to the Fairground app",
+      "cad/index.html, the Fund the commons block with its donation link and the link to the shared public fund's wallet address"
+    ]
   }
 }

@@ -40,8 +40,7 @@
       <div class="experiments">
         <a class="exp" href="/projects/firn-rv32i/"><span class="tag">CPU design, Verilog, FPGA</span><h3>firn-rv32i</h3><p>A small RISC-V RV32I core in Verilog that passes 52 of 52 riscv-formal checks and 42 of 42 rv32ui tests and runs through FPGA place and route. Its checks caught 14 of 14 injected bugs.</p></a>
         <a class="exp" href="/projects/tt-mini8/"><span class="tag">Chip layout, Verilog, GF180MCU</span><h3>mini8 on Tiny Tapeout</h3><p>An 8-bit CPU with a loadable program memory, taken through the GF180 Tiny Tapeout flow to a clean layout that meets 30 MHz at all nine corners. Not fabricated.</p></a>
-        <a class="exp" href="/projects/stm32-sensor-node/"><span class="tag">Embedded firmware, C, STM32</span><h3>STM32 sensor node</h3><p>Bare-metal STM32F407 firmware that reads an I2C sensor with CRC checks, detects touch and runs a lock-free UART console, tested in the Renode emulator.</p></a>
-        <a class="exp" href="/projects/kicad-semdiff/"><span class="tag">Hardware tooling, Python, GitHub Actions</span><h3>kicad-semdiff</h3><p>A semantic diff for KiCad schematics and boards, checked against KiCad itself on eight open-source boards.</p></a>
+        <a class="exp exp-wide" href="/projects/stm32-sensor-node/"><span class="tag">Embedded firmware, C, STM32</span><h3>STM32 sensor node</h3><p>Bare-metal STM32F407 firmware that reads an I2C sensor with CRC checks, detects touch and runs a lock-free UART console, tested in the Renode emulator.</p></a>
       </div>
     </section>
     <section class="work-group" aria-labelledby="group-tools">
@@ -64,6 +63,18 @@
         <a class="exp exp-wide" href="/play/percolation/"><span class="tag">Statistical physics, Rust, JavaScript</span><h3>When does a network connect?</h3><p>Add random links to a grid and to a random network and watch for the moment one group spans everything. The tipping points are measured with error bars and checked against exact or published answers. Built on Emergence.</p></a>
         <a class="exp exp-wide" href="https://github.com/anthony-firn/trialslink"><span class="tag">Data pipeline, Python, DuckDB</span><h3>trialslink</h3><p>Links ClinicalTrials.gov trials to the PubMed papers that report them. Every row records where it came from, and every link has a confidence tier and the reason for it. The tables are Parquet files you query with DuckDB.</p></a>
       </div>
+    </section>
+    <section class="work-group" aria-labelledby="group-more">
+      <h2 id="group-more">More</h2>
+      <div class="prose"><ul>
+        <li><a href="/projects/fairground/">Fairground</a>. A social network with no company in the middle.</li>
+        <li><a href="/projects/retirement/">Retirement Research</a>. Measure your own inflation from your budget, and see how often buying beat renting where you live, in the <a href="/play/retirement/rent-vs-buy/">rent-or-buy planner</a>.</li>
+        <li><a href="/play/probate/">Probate form helpers</a>. Step-by-step guides to California probate forms.</li>
+        <li><a href="/play/proof/">Proof</a>. A daily practice page, with Evolve LLM as an optional coach.</li>
+        <li><a href="/projects/emberwake/">Emberwake</a>. A 3D action roguelike prototype made with Godot and Blender.</li>
+        <li><a href="/projects/pulse-pop/">Pulse Pop</a>. A quick touch game built with Expo and React Native.</li>
+        <li><a href="/projects/symmetry-forge/">Symmetry Forge</a>. A Python toolkit for graph automorphisms and combinatorial designs, in the browser.</li>
+      </ul></div>
     </section>
   </main>
   <footer class="site-footer"><div class="shell"><span>© 2026 Anthony Firn</span><nav aria-label="Footer"><a href="/projects/">Work</a><a href="/experiments/">Experiments</a><a href="/resume/">Resume</a><a href="/#how-i-build">How I build</a><a href="https://github.com/anthony-firn">GitHub</a><a href="https://github.com/anthony-firn/evolvetech-site">Site source</a><a href="/status/">Status</a><a href="/assets/fonts/LICENSES.txt">Font licenses</a></nav></div></footer>

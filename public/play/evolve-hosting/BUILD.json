@@ -4,5 +4,14 @@
   "site_overlay": {
     "tool": "tools/build_legal.py",
     "purpose": "Privacy, use, reporting and security navigation"
+  },
+  "site_edits": {
+    "why": "Support and wallet links are kept off project pages. These edits were made by hand after the build, so a rebuild from the commit above brings them back until the upstream repository changes.",
+    "removed": [
+      "index.html and example/__evolve/index.html, the How to support it link to /support/ and the Set up a wallet, step by step link to /wallet-setup/ in the Support development panel"
+    ],
+    "known_leftovers": [
+      "The Support development panel and its Or give from the Fairground app link stay, because app.js fills them in from the signed release."
+    ]
   }
 }

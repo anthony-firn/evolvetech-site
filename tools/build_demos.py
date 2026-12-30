@@ -233,7 +233,19 @@ def build_demo(src, name):
     print(f"{name}: built {commit[:12]}{' + local changes' if dirty else ''} into {target.relative_to(ROOT)}")
 
 
-def main(names, local_source=None):
+def site_edits(name):
+    """Edits the site made by hand to a built demo, listed under "site_edits" in its BUILD.json. A rebuild undoes them."""
+    build = PLAY / name / "BUILD.json"
+    edits = json.loads(build.read_text()).get("site_edits") if build.exists() else None
+    return [*edits.get("removed", []), *edits.get("reworded", [])] if edits else []
+
+
+def main(names, local_source=None, drop_site_edits=False):
+    blocked = {name: site_edits(name) for name in names or DEMOS if site_edits(name)}
+    if blocked and not drop_site_edits:
+        raise SystemExit("\n".join(f"{name}: a rebuild would undo these site edits (public/play/{name}/BUILD.json)\n"
+                                   + "\n".join(f"  - {edit}" for edit in edits) for name, edits in blocked.items())
+                         + "\nMake them upstream first, or pass --drop-site-edits.")
     if local_source:
         if len(names) != 1:
             raise SystemExit("--local-source requires exactly one demo name")
@@ -250,5 +262,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("names", nargs="*", choices=list(DEMOS))
     parser.add_argument("--local-source", type=Path, help="Build one local source checkout, recording uncommitted source provenance")
+    parser.add_argument("--drop-site-edits", action="store_true", help="Rebuild even where BUILD.json lists site edits it would undo")
     args = parser.parse_args()
-    main(args.names, args.local_source)
+    main(args.names, args.local_source, args.drop_site_edits)

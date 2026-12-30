@@ -33,7 +33,7 @@
       <a class="crumb" href="/">← Home</a>
       <p class="label">Work</p>
       <h1>Work</h1>
-      <p class="lede">Two write-ups from systems in production, and seven projects. Smaller projects and research are on the <a href="/experiments/">Experiments</a> page.</p>
+      <p class="lede">Two write-ups from systems in production, and six projects. More projects and research are below and on the <a href="/experiments/">Experiments</a> page.</p>
     </section>
     <section class="work-group" aria-labelledby="group-production">
       <h2 id="group-production">Production write-ups</h2>
@@ -45,17 +45,21 @@
     <section class="work-group" aria-labelledby="group-projects">
       <h2 id="group-projects">Projects</h2>
       <div class="experiments">
-        <a class="exp" href="/projects/evolve-inbox/"><span class="tag">Email, JavaScript, serverless</span><h3>Evolve Inbox</h3><p>The open-source inbox that receives this domain's mail. It has search, attachments, sender reports, credential rotation and a typed API client, with an optional PostgreSQL backend.</p></a>
-        <a class="exp" href="/projects/apex-native/"><span class="tag">AI pipeline, PyTorch, 3D Gaussians</span><h3>Apex Native</h3><p>A text prompt becomes a photoreal car made of 3D Gaussians. The image, video and Gaussian models run on one laptop with a 6&nbsp;GB GPU. An agent loop of judges and held-out tests decides which generated views the fit may learn from.</p></a>
-        <a class="exp" href="/projects/evolve-llm/"><span class="tag">AI inference, Rust, WebGPU</span><h3>Evolve LLM</h3><p>Runs open language models on your own GPU from a web page, including mixture-of-experts models far larger than GPU memory. Its output is checked against Hugging Face transformers on the same weights.</p></a>
         <a class="exp" href="/play/take-home-check/"><span class="tag">Security tool, JavaScript</span><h3>Take-home check</h3><p>Helps protect developers from fake-recruiter malware scams. It scans a take-home repo for their tricks before you run it. Nothing is uploaded.</p></a>
+        <a class="exp" href="/projects/evolve-llm/"><span class="tag">AI inference, Rust, WebGPU</span><h3>Evolve LLM</h3><p>Runs open language models on your own GPU from a web page, including mixture-of-experts models far larger than GPU memory. Its output is checked against Hugging Face transformers on the same weights.</p></a>
+        <a class="exp" href="/projects/evolve-inbox/"><span class="tag">Email, JavaScript, serverless</span><h3>Evolve Inbox</h3><p>The open-source inbox that receives this domain's mail. It has search, attachments, sender reports, credential rotation and a typed API client, with an optional PostgreSQL backend.</p></a>
+        <a class="exp" href="/projects/kicad-semdiff/"><span class="tag">Hardware tooling, Python, GitHub Actions</span><h3>kicad-semdiff</h3><p>A semantic diff for KiCad schematics and boards, checked against KiCad itself on eight open-source boards.</p></a>
         <a class="exp" href="/projects/emergence-chip/"><span class="tag">Chip design, Rust</span><h3>A chip flow in Rust, from transistor to CPU</h3><p>Checked stage by stage and then against Yosys, Icarus Verilog and OpenSTA, which caught a clock estimate in my own timing engine that was 12% too optimistic.</p></a>
-        <a class="exp exp-wide" href="/projects/evolve-health/"><span class="tag">Health records, Web Crypto</span><h3>Evolve Health</h3><p>Free, open-source health records for you, your family and your pets, encrypted on your device.</p></a>
-        <a class="exp exp-wide" href="/projects/evolve-drive/"><span class="tag">Encrypted drive, Rust, WebAssembly</span><h3>Evolve Drive</h3><p>Your own end-to-end encrypted drive and spreadsheets, synced between your devices. Run your own storage node or start in the browser.</p></a>
+        <a class="exp" href="/projects/apex-native/"><span class="tag">AI pipeline, PyTorch, 3D Gaussians</span><h3>Apex Native</h3><p>A text prompt becomes a photoreal car made of 3D Gaussians. The image, video and Gaussian models run on one laptop with a 6&nbsp;GB GPU. An agent loop of judges and held-out tests decides which generated views the fit may learn from.</p></a>
       </div>
     </section>
-    <section class="work-group" aria-label="Experiments">
-      <a class="exp exp-more" href="/experiments/"><span class="tag">More projects</span><h3>Experiments</h3><p>Smaller projects and research, from a RISC-V core and a chip layout to apps and a data pipeline.</p></a>
+    <section class="work-group" aria-labelledby="group-more">
+      <h2 id="group-more">More</h2>
+      <div class="experiments">
+        <a class="exp" href="/projects/evolve-drive/"><span class="tag">Encrypted drive, Rust, WebAssembly</span><h3>Evolve Drive</h3><p>Your own end-to-end encrypted drive and spreadsheets, synced between your devices. Run your own storage node or start in the browser.</p></a>
+        <a class="exp" href="/projects/evolve-health/"><span class="tag">Health records, Web Crypto</span><h3>Evolve Health</h3><p>Free, open-source health records for you, your family and your pets, encrypted on your device.</p></a>
+        <a class="exp exp-more exp-wide" href="/experiments/"><span class="tag">More projects</span><h3>Experiments</h3><p>Smaller projects and research, from a RISC-V core and a chip layout to apps and a data pipeline.</p></a>
+      </div>
     </section>
   </main>
   <footer class="site-footer"><div class="shell"><span>© 2026 Anthony Firn</span><nav aria-label="Footer"><a href="/projects/">Work</a><a href="/experiments/">Experiments</a><a href="/resume/">Resume</a><a href="/#how-i-build">How I build</a><a href="https://github.com/anthony-firn">GitHub</a><a href="https://github.com/anthony-firn/evolvetech-site">Site source</a><a href="/status/">Status</a><a href="/assets/fonts/LICENSES.txt">Font licenses</a></nav></div></footer>
